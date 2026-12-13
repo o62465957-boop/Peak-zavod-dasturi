@@ -1,0 +1,6 @@
+{
+  "name": "Peak Factory OS",
+  "description": "Enterprise ERP & MES operations platform for PEAK carbonated soft drink manufacturing in Uzbekistan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

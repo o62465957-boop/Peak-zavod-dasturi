@@ -1,0 +1,193 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Schema Validation Helpers ---
+    function isValidUserWorkspaceProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.scenarioIdx is int && data.scenarioIdx >= 0 && data.scenarioIdx <= 2 &&
+             data.priceUzs is int && data.priceUzs >= 3240 && data.priceUzs <= 4140 &&
+             data.year1VolM is number && data.year1VolM >= 2.0 && data.year1VolM <= 8.0 &&
+             (!('kpiActuals' in data) || (
+               data.kpiActuals is list &&
+               data.kpiActuals.size() <= 7 &&
+               (data.kpiActuals.size() == 0 || (data.kpiActuals[0] is string && data.kpiActuals[0].size() <= 32))
+             ));
+    }
+
+    function isValidCloudBatch(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.batchCode is string && data.batchCode.size() >= 1 && data.batchCode.size() <= 64 &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 80 &&
+             data.line is string && data.line.size() >= 1 && data.line.size() <= 16 &&
+             data.qty is int && data.qty >= 100 && data.qty <= 10000000 &&
+             data.rejects is int && data.rejects >= 0 && data.rejects <= data.qty &&
+             data.released is bool &&
+             (!('releasedBy' in data) || (data.releasedBy is string && data.releasedBy.size() <= 100)) &&
+             (!('releasedAt' in data) || (data.releasedAt is string && data.releasedAt.size() <= 40));
+    }
+
+    function isValidCloudTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.ownerKey is string && data.ownerKey.size() >= 1 && data.ownerKey.size() <= 24 &&
+             data.dueValue is string && data.dueValue.size() >= 1 && data.dueValue.size() <= 32 &&
+             data.status is int && data.status >= 0 && data.status <= 4 &&
+             data.priority is int && data.priority >= 0 && data.priority <= 1;
+    }
+
+    function isValidCloudJournal(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.drAccount is string && data.drAccount.size() >= 4 && data.drAccount.size() <= 8 &&
+             data.crAccount is string && data.crAccount.size() >= 4 && data.crAccount.size() <= 8 &&
+             data.drAccount != data.crAccount &&
+             data.amountM is number && data.amountM > 0 && data.amountM <= 1000000 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.timestampLabel is string && data.timestampLabel.size() >= 1 && data.timestampLabel.size() <= 32;
+    }
+
+    function isValidCloudAudit(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 24 &&
+             data.actorUsername is string && data.actorUsername.size() >= 1 && data.actorUsername.size() <= 64 &&
+             data.actionKey is string && data.actionKey.size() >= 1 && data.actionKey.size() <= 32 &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 200)) &&
+             data.timestampLabel is string && data.timestampLabel.size() >= 1 && data.timestampLabel.size() <= 32;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'scenarioIdx', 'priceUzs', 'year1VolM', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'scenarioIdx', 'priceUzs', 'year1VolM', 'kpiActuals', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserWorkspaceProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserWorkspaceProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'scenarioIdx', 'priceUzs', 'year1VolM', 'kpiActuals', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Subcollection: Production & QC Batches
+      match /batches/{batchId} {
+        allow get: if isValidId(batchId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(batchId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'batchCode', 'productName', 'line', 'qty', 'rejects', 'released', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'batchCode', 'productName', 'line', 'qty', 'rejects', 'released', 'releasedBy', 'releasedAt', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidCloudBatch(incoming(), userId);
+
+        allow update: if isValidId(batchId) &&
+                         isOwner(userId) &&
+                         isValidCloudBatch(incoming(), userId) &&
+                         !existing().released &&
+                         incoming().userId == existing().userId &&
+                         incoming().batchCode == existing().batchCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['rejects', 'released', 'releasedBy', 'releasedAt', 'updatedAt']);
+
+        allow delete: if isValidId(batchId) && isOwner(userId) && !existing().released;
+      }
+
+      // Subcollection: Workflow Tasks
+      match /tasks/{taskId} {
+        allow get: if isValidId(taskId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(taskId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'ownerKey', 'dueValue', 'status', 'priority', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'ownerKey', 'dueValue', 'status', 'priority', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidCloudTask(incoming(), userId);
+
+        allow update: if isValidId(taskId) &&
+                         isOwner(userId) &&
+                         isValidCloudTask(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isValidId(taskId) && isOwner(userId);
+      }
+
+      // Subcollection: Double-Entry Accounting Journal
+      match /journalEntries/{entryId} {
+        allow get: if isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(entryId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'drAccount', 'crAccount', 'amountM', 'timestampLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'drAccount', 'crAccount', 'amountM', 'note', 'timestampLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidCloudJournal(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isValidId(entryId) && isOwner(userId);
+      }
+
+      // Subcollection: Immutable Audit Logs
+      match /auditLogs/{logId} {
+        allow get: if isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(logId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'actorRole', 'actorUsername', 'actionKey', 'timestampLabel', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'actorRole', 'actorUsername', 'actionKey', 'details', 'timestampLabel', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidCloudAudit(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

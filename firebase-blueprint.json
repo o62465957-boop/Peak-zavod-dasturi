@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "UserWorkspaceProfile": {
+      "title": "UserWorkspaceProfile",
+      "description": "Authenticated user's cloud workspace profile and financial scenario configuration",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name"
+        },
+        "email": {
+          "type": "string",
+          "description": "User email address"
+        },
+        "scenarioIdx": {
+          "type": "integer",
+          "description": "Active financial scenario index (0=Pessimistic, 1=Base, 2=Optimistic)"
+        },
+        "priceUzs": {
+          "type": "integer",
+          "description": "Unit price in UZS (3240..4140)"
+        },
+        "year1VolM": {
+          "type": "number",
+          "description": "Year-1 volume in million units (2.0..8.0)"
+        },
+        "kpiActuals": {
+          "type": "array",
+          "description": "Up to 7 KPI actual string values"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "displayName", "scenarioIdx", "priceUzs", "year1VolM", "createdAt", "updatedAt"]
+    },
+    "CloudBatchRecord": {
+      "title": "CloudBatchRecord",
+      "description": "Production batch and digital quality control release record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "batchCode": { "type": "string" },
+        "productName": { "type": "string" },
+        "line": { "type": "string" },
+        "qty": { "type": "integer" },
+        "rejects": { "type": "integer" },
+        "released": { "type": "boolean" },
+        "releasedBy": { "type": "string" },
+        "releasedAt": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "batchCode", "productName", "line", "qty", "rejects", "released", "createdAt", "updatedAt"]
+    },
+    "CloudTaskRecord": {
+      "title": "CloudTaskRecord",
+      "description": "Factory workflow task synced to cloud",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "ownerKey": { "type": "string" },
+        "dueValue": { "type": "string" },
+        "status": { "type": "integer" },
+        "priority": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "ownerKey", "dueValue", "status", "priority", "createdAt", "updatedAt"]
+    },
+    "CloudJournalRecord": {
+      "title": "CloudJournalRecord",
+      "description": "Double-entry NAS accounting journal posting",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "drAccount": { "type": "string" },
+        "crAccount": { "type": "string" },
+        "amountM": { "type": "number" },
+        "note": { "type": "string" },
+        "timestampLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "drAccount", "crAccount", "amountM", "timestampLabel", "createdAt", "updatedAt"]
+    },
+    "CloudAuditRecord": {
+      "title": "CloudAuditRecord",
+      "description": "Immutable enterprise audit log event",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "actorUsername": { "type": "string" },
+        "actionKey": { "type": "string" },
+        "details": { "type": "string" },
+        "timestampLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "actorRole", "actorUsername", "actionKey", "timestampLabel", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspaceProfile" },
+      "description": "Per-user workspace profile and financial model state"
+    },
+    "/users/{userId}/batches/{batchId}": {
+      "schema": { "$ref": "#/entities/CloudBatchRecord" },
+      "description": "Production batch and QC release records for user workspace"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/CloudTaskRecord" },
+      "description": "Factory workflow tasks for user workspace"
+    },
+    "/users/{userId}/journalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/CloudJournalRecord" },
+      "description": "Double-entry accounting journal entries for user workspace"
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CloudAuditRecord" },
+      "description": "Append-only immutable audit log events for user workspace"
+    }
+  }
+}

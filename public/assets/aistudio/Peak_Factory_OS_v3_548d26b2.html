@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PEAK FACTORY OS</title>
+<meta name="claude:search" content="Business and factory management app for a new carbonated drink brand in Uzbekistan, in Uzbek, English and Russian. Live finance model with scenarios and break-even chart, sales growth and KPI tracker, risks, ideas, production with BOM auto-deduction, batch digital quality release and tasks. Simple light interface in navy and ice blue.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap">
+<style>
+:root{--bg:#fff;--card:#F3F8FB;--ink:#0E2433;--mute:#667B8C;--navy:#0B3C5D;--ice:#4FC3F7;--ok:#1E9E6A;--warn:#C97F00;--bad:#D6453D;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#081B28;--card:#0E2737;--ink:#E8F1F7;--mute:#8FA8BA;--navy:#4FC3F7;--on:#06202f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#081B28;--card:#0E2737;--ink:#E8F1F7;--mute:#8FA8BA;--navy:#4FC3F7;--on:#06202f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,-apple-system,Segoe UI,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:16px 24px}
+.logo{font-weight:800;font-size:20px;color:var(--navy)}
+.ctl,.seg{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.seg button{background:var(--card);color:var(--mute);padding:6px 11px}.seg button.on{background:var(--navy);color:var(--on)}
+select,textarea,input[type=text],input[type=date],input[type=datetime-local],input[type=number]{padding:7px 10px;border-radius:8px;border:0;background:var(--card);color:var(--ink);font:inherit}
+.card select,.card input[type=text],.card input[type=date],.card input[type=datetime-local],.card input[type=number],.card textarea{background:var(--bg)}
+input[type=number]{width:105px}textarea{width:100%;margin:6px 0}input[type=range]{width:100%;accent-color:var(--ice)}
+nav{display:flex;gap:6px;padding:0 24px 8px;overflow-x:auto}
+nav button{padding:8px 14px;border-radius:99px;background:transparent;color:var(--mute);font-weight:700;white-space:nowrap;border:0;cursor:pointer}
+nav button:hover{background:var(--card);color:var(--ink)}
+nav button.on{background:var(--navy);color:var(--on)}
+main{padding:12px 24px 40px;max-width:980px;margin:0 auto}
+h1{font-size:24px;font-weight:800;margin:8px 0 14px;color:var(--navy)}h2{font-size:16px;margin:22px 0 10px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--card);border-radius:14px;padding:16px;overflow-x:auto;margin-bottom:12px}.grid .card{margin:0}
+.big{font-size:28px;font-weight:800;color:var(--navy);line-height:1.1}.lbl{color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;min-width:460px}th,td{text-align:left;padding:9px 6px;font-size:14px}th{color:var(--mute);font-weight:500}tr+tr td{border-top:1px solid rgba(120,150,170,.2)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;background:rgba(79,195,247,.2);color:var(--navy)}
+.ok{background:rgba(30,158,106,.15);color:var(--ok)}.warn{background:rgba(201,127,0,.15);color:var(--warn)}.bad{background:rgba(214,69,61,.15);color:var(--bad)}
+button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;background:var(--navy);color:var(--on)}
+button.g{background:rgba(120,150,170,.18);color:var(--ink)}button.b{background:rgba(214,69,61,.15);color:var(--bad)}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0}
+.bar{height:8px;border-radius:4px;background:rgba(120,150,170,.25);overflow:hidden;margin-bottom:2px}.bar i{display:block;height:100%;background:var(--ice)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:var(--on);padding:10px 16px;border-radius:10px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media(max-width:600px){header,nav,main{padding-left:14px;padding-right:14px}}
+</style>
+</head>
+<body>
+<header><div class="logo">PEAK FACTORY OS</div><div class="ctl"><span class="seg" id="lang"></span><select id="role" aria-label="Role"></select><button class="g" id="theme" aria-label="Theme">◐</button></div></header>
+<nav id="nav"></nav>
+<main id="view"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const LG=["uz","en","ru"];
+const D={
+home:["Umumiy","Overview","Обзор"],finance:["Moliya","Finance","Финансы"],growth:["Oʻsish","Growth","Рост"],factory:["Zavod","Factory","Завод"],quality:["Sifat","Quality","Качество"],tasks:["Vazifalar","Tasks","Задачи"],ideas:["Gʻoya va xavf","Ideas and risks","Идеи и риски"],
+sc0:["Pessimistik","Pessimistic","Пессимистичный"],sc1:["Bazaviy","Base","Базовый"],sc2:["Optimistik","Optimistic","Оптимистичный"],
+rev:["Tushum","Revenue","Выручка"],op:["Operatsion natija","Operating result","Операционный результат"],be:["Rentabellik nuqtasi","Break-even","Безубыточность"],pay:["Qoplash muddati","Payback","Окупаемость"],mo:["oy","months","мес."],bn:["mlrd soʻm","bn UZS","млрд сум"],mu:["mln dona","m units","млн шт."],
+y1:["1-yil","Year 1","1-й год"],y2:["2-yil","Year 2","2-й год"],y3:["3-yil","Year 3","3-й год"],
+price:["Narx (soʻm/dona)","Price (UZS/unit)","Цена (сум/шт.)"],vol:["1-yil sotuv (mln dona)","Year-1 sales (m units)","Продажи 1-го года (млн шт.)"],lz:["Zarar zonasi","Loss zone","Зона убытка"],pz:["Foyda zonasi","Profit zone","Зона прибыли"],
+rl:["Tushum","Revenue","Выручка"],cl:["Xarajat","Cost","Затраты"],bud:["Marketing byudjeti (1-yil)","Marketing budget (year 1)","Маркетинговый бюджет (1-й год)"],
+b0:["Raqamli va blogerlar","Digital and bloggers","Цифровой маркетинг и блогеры"],b1:["Savdo nuqtalarida","In-store","В точках продаж"],b2:["Reklama","Advertising","Реклама"],b3:["Tadbirlar","Events","Мероприятия"],b4:["PR va kontent","PR and content","PR и контент"],b5:["Tadqiqot, zaxira","Research, reserve","Исследования, резерв"],
+qs:["Chorak sotuvi (mln dona)","Quarterly sales (m units)","Продажи по кварталам (млн шт.)"],outl:["Savdo nuqtalari (kumulyativ)","Outlets (cumulative)","Торговые точки (накопительно)"],
+kpi:["KPI kuzatuvi: haqiqiy natijani kiriting","KPI tracker: enter actual results","KPI: введите фактические значения"],tgt:["Maqsad","Target","Цель"],act:["Haqiqiy","Actual","Факт"],
+k0:["Sotuv (mln dona)","Sales (m units)","Продажи (млн шт.)"],k1:["Tushum (mlrd soʻm)","Revenue (bn UZS)","Выручка (млрд сум)"],k2:["Savdo nuqtalari","Retail outlets","Торговые точки"],k3:["HoReCa obyektlari","HoReCa venues","Объекты HoReCa"],k4:["Obunachilar","Followers","Подписчики"],k5:["Brend bilinishi (%)","Brand awareness (%)","Узнаваемость (%)"],k6:["Takroriy xarid (%)","Repeat purchase (%)","Повторные покупки (%)"],
+ds:["Bajarildi","On target","Выполнено"],dp:["Jarayonda","In progress","В процессе"],db:["Orqada","Behind","Отстаёт"],
+risk:["Xavflar (ehtimol × taʼsir)","Risks (likelihood × impact)","Риски (вероятность × влияние)"],
+r0:["Yetakchi brendlar narx bosimi","Price pressure from leaders","Ценовое давление лидеров"],r1:["Mavsumiylik","Seasonality","Сезонность"],r2:["Aktsiz oʻzgarishi","Excise tax change","Изменение акциза"],r3:["Brend sekin tanilishi","Slow brand awareness","Медленная узнаваемость"],r4:["Hamkor zavodga bogʻliqlik","Dependence on partner factory","Зависимость от завода-партнёра"],
+bi:["Biznes gʻoyalari (taʼsir ÷ murakkablik)","Business ideas (impact ÷ effort)","Бизнес-идеи (эффект ÷ сложность)"],ai:["Ilovani yangilash takliflari","App upgrade proposals","Предложения по развитию приложения"],
+i0:["0,5 l narxini +5% ga sinash","Test +5% price on 0.5 L","Тест цены 0,5 л на +5%"],i1:["300 nuqtada narx va dizayn A/B testi","A/B test price and design in 300 outlets","A/B-тест цены и дизайна в 300 точках"],i2:["Qishki limited edition (zanjabil-limon)","Winter limited edition (ginger-lemon)","Зимняя лимитированная серия (имбирь-лимон)"],i3:["Muzlatgich uchun minimal sotuv shartnomasi","Minimum sell-out clause for fridges","Минимальный объём продаж для холодильников"],i4:["QR + Telegram keshbek va takroriy xarid","QR + Telegram cashback and repeat purchase","QR + Telegram кэшбэк и повторные покупки"],i5:["Talabalar elchilari dasturi","Campus ambassador program","Программа студенческих амбассадоров"],
+u0:["Haqiqiy login va server ruxsatlari (NestJS, PostgreSQL)","Real login and server-side permissions (NestJS, PostgreSQL)","Реальный вход и серверные права (NestJS, PostgreSQL)"],u1:["Oflayn mobil ilova: QR bilan partiya va omborni skanerlash","Offline mobile app: scan batches and stock by QR","Офлайн-приложение: QR-скан партий и склада"],u2:["AI prognoz: mavsum va nuqta boʻyicha talab, xarid tavsiyasi","AI forecast: demand by season and outlet, purchase advice","AI-прогноз спроса по сезонам и точкам, советы по закупкам"],u3:["Xarita, marshrut rejalashtirish, muzlatgich kuzatuvi","Map, route planning, fridge tracking","Карта, маршруты, учёт холодильников"],u4:["PDF/Excel eksport va audit jurnali","PDF/Excel export and audit trail","Экспорт PDF/Excel и журнал аудита"],u5:["Telegram, Payme, Click, elektron hisob-faktura","Telegram, Payme, Click, e-invoice integrations","Интеграции Telegram, Payme, Click, э-счета"],
+demo:["Namunaviy maʼlumotlar. Manba: marketing reja fayli.","Demo data. Source: marketing plan file.","Демо-данные. Источник: файл маркетингового плана."],
+order:["Buyurtma","Order","Заказ"],product:["Mahsulot","Product","Продукт"],line:["Liniya","Line","Линия"],planned:["Reja","Planned","План"],actual:["Fakt","Actual","Факт"],done:["Bajarildi","Done","Выполнено"],
+rolenote:["Sizning rolingiz partiyalarni faqat koʻra oladi.","Your role can only view batches.","Ваша роль может только просматривать партии."],pending:["Kutilmoqda","Pending","Ожидает"],pass:["Oʻtdi","Passed","Прошла"],fail:["Oʻtmadi","Failed","Не прошла"],release:["Partiyani chiqarish","Release batch","Выпустить партию"],
+s0:["Chiqarilgan","Released","Выпущена"],s1:["Karantin","Quarantined","Карантин"],s2:["Tekshiruvda","In inspection","На проверке"],s3:["Chiqarishga tayyor","Ready to release","Готова к выпуску"],made:["ishlab chiqarildi","produced","произведено"],yield:["Chiqish","Yield","Выход"],spec:["Me’yorlar tasdiqlangan spetsifikatsiyadan olinadi. Raqamli oʻlchov kiritilganda avtomatik tekshiriladi.","Limits come from approved specifications and auto-validate numeric readings.","Нормы берутся из утверждённых спецификаций и проверяются автоматически."],
+c0:["Brix (°Bx)","Brix (°Bx)","Brix (°Bx)"],c1:["pH","pH","pH"],c2:["Gaz darajasi (g/L)","Carbonation (g/L)","Газация (г/л)"],c3:["Quyish hajmi (%)","Filling volume (%)","Объём налива (%)"],c4:["Qadoq butunligi","Packaging integrity","Целостность упаковки"],c5:["Etiketka","Label accuracy","Этикетка"],
+item:["Nomi","Item","Позиция"],have:["Mavjud","On hand","В наличии"],min:["Minimum","Minimum","Минимум"],status:["Holati","Status","Статус"],lowS:["Kam","Low","Мало"],okS:["Yaxshi","OK","Норма"],
+n0:["Suv (L)","Water (L)","Вода (л)"],n1:["Shakar (kg)","Sugar (kg)","Сахар (кг)"],n2:["Konsentrat (kg)","Concentrate (kg)","Концентрат (кг)"],n3:["PET 0,5/1 L (dona)","PET 0.5/1 L (pcs)","ПЭТ 0,5/1 л (шт.)"],n4:["Banka 0,33 L (dona)","Cans 0.33 L (pcs)","Банки 0,33 л (шт.)"],n5:["Qopqoq (dona)","Caps (pcs)","Крышки (шт.)"],n6:["CO₂ (kg)","CO₂ (kg)","CO₂ (кг)"],
+task:["Vazifa","Task","Задача"],owner:["Masʼul","Owner","Ответственный"],due:["Muddat","Due","Срок"],
+t0:["2-liniya plomba mashinasini tozalash","Clean filler on Line 2","Очистить розлив на линии 2"],t1:["B omborda qopqoqlarni sanash","Count caps in warehouse B","Пересчитать крышки на складе B"],t2:["1-liniya smena hisoboti","Line 1 shift report","Отчёт смены линии 1"],w0:["Xodim","Employee","Сотрудник"],w1:["Nazoratchi","Supervisor","Супервайзер"],d0:["Bugun","Today","Сегодня"],d1:["Ertaga","Tomorrow","Завтра"],
+ts0:["Tayinlangan","Assigned","Назначена"],ts1:["Qabul qilindi","Accepted","Принята"],ts2:["Jarayonda","In progress","В работе"],ts3:["Topshirildi","Submitted","Сдана"],ts4:["Tasdiqlandi","Approved","Утверждена"],a1:["Qabul qilish","Accept","Принять"],a2:["Boshlash","Start","Начать"],a3:["Topshirish","Submit","Сдать"],a4:["Tasdiqlash","Approve","Утвердить"],rejBtn:["Qaytarish","Return","Вернуть"],
+ceo:["Direktor","CEO / Director","Директор"],ops:["Operatsion menejer","Operations manager","Операционный менеджер"],qc:["Sifat mutaxassisi","Quality specialist","Специалист по качеству"],emp:["Zavod xodimi","Factory employee","Сотрудник завода"],stat:["Statistika boʻlimi","Statistics","Статистика"],hr:["Kadrlar","HR","Кадры"],msgs:["Xatlar","Messages","Сообщения"],
+hc:["Lavozim oʻrinlari","Planned positions","Штатные места"],vac:["Boʻsh vakansiyalar","Open vacancies","Открытые вакансии"],payr:["Oylik ish haqi fondi (mln soʻm)","Monthly payroll (m UZS)","ФОТ в месяц (млн сум)"],shr:["Doimiy xarajat byudjetidan ulushi","Share of fixed-cost budget","Доля постоянных расходов"],pos:["Lavozim","Position","Должность"],cnt:["Soni","Count","Кол."],fil:["Band","Filled","Занято"],opn:["Boʻsh","Open","Вакантно"],sal:["Maosh (mln soʻm, taxminiy)","Salary (m UZS, estimate)","Оклад (млн сум, оценка)"],sum:["Jami","Total","Итого"],
+p0:["Operatsion menejer","Operations manager","Операционный менеджер"],p1:["Ishlab chiqarish nazoratchisi","Production supervisor","Супервайзер производства"],p2:["Sifat mutaxassisi","Quality specialist","Специалист по качеству"],p3:["Ombor mudiri","Warehouse manager","Заведующий складом"],p4:["Logistika menejeri","Logistics manager","Менеджер по логистике"],p5:["Savdo vakili","Sales representative","Торговый представитель"],p6:["SMM menejer","SMM manager","SMM-менеджер"],p7:["Buxgalter","Accountant","Бухгалтер"],p8:["Statistika tahlilchisi","Statistics analyst","Аналитик статистики"],
+cand:["Nomzodlar va suhbatlar","Candidates and interviews","Кандидаты и собеседования"],nm:["Ism","Name","Имя"],iv:["Suhbat vaqti","Interview time","Время собеседования"],cs0:["Yangi","New","Новый"],cs1:["Suhbat","Interview","Собеседование"],cs2:["Taklif","Offer","Оффер"],cs3:["Rad etildi","Rejected","Отказ"],cs4:["Ishga olindi","Hired","Нанят"],addc:["Nomzod qoʻshish","Add candidate","Добавить кандидата"],
+newm:["Yangi topshiriq","New assignment","Новое поручение"],ph:["Statistika boʻlimiga topshiriq yozing","Write an assignment for Statistics","Напишите поручение отделу статистики"],send:["Yuborish","Send","Отправить"],rep:["Javob keldi","Answered","Есть ответ"],wait:["Javob kutilmoqda","Waiting for reply","Ожидает ответа"],dr:["Kunlik tushum (mln soʻm)","Daily revenue (m UZS)","Выручка за день (млн сум)"],dc:["Ishlab chiqarish xarajati (mln soʻm)","Production cost (m UZS)","Производственные затраты (млн сум)"],note:["Izoh","Note","Комментарий"],sendr:["Boshliqqa yuborish","Send to CEO","Отправить директору"],net:["Farq","Difference","Разница"],logt:["Faoliyat jurnali","Activity log","Журнал действий"],
+l0:["Topshiriq yuborildi","Assignment sent","Поручение отправлено"],l1:["Javob yuborildi","Reply sent","Ответ отправлен"],l2:["Partiya chiqarildi","Batch released","Партия выпущена"],l3:["Nomzod qoʻshildi","Candidate added","Кандидат добавлен"],l4:["Yangi vazifa yaratildi","Task created","Задача создана"],l5:["Vazifa qaytarildi","Task returned","Задача возвращена"],l6:["Yangi partiya ochildi (ombor kamaydi)","New batch opened (stock deducted)","Открыта партия (склад списан)"],l7:["Ombor toʻldirildi","Inventory restocked","Склад пополнен"],
+tlt:["Ishga tushirish rejasi (12 oy)","Launch plan (12 months)","План запуска (12 месяцев)"],tl0:["Tadqiqot, resept, zavod tanlash","Research, recipes, factory choice","Исследование, рецепты, выбор завода"],tl1:["Dizayn va shartnomalar","Design and contracts","Дизайн и договоры"],tl2:["Pilot va launch (300 nuqta)","Pilot and launch (300 outlets)","Пилот и запуск (300 точек)"],tl3:["Sampling, blogerlar, 800 nuqta","Sampling, bloggers, 800 outlets","Сэмплинг, блогеры, 800 точек"],tl4:["Yoz choʻqqisi, 1 500 nuqta","Summer peak, 1,500 outlets","Летний пик, 1 500 точек"],tl5:["Baholash va 2-bosqich","Review and phase 2","Оценка и 2-й этап"],
+segt:["Maqsadli segmentlar","Target segments","Целевые сегменты"],g0:["Talabalar, 16–24","Students, 16–24","Студенты, 16–24"],g1:["Yosh mutaxassislar, 25–34","Young professionals, 25–34","Молодые специалисты, 25–34"],g2:["Oilalar, 30–45","Families, 30–45","Семьи, 30–45"],g3:["Faol turmush tarzi","Active lifestyle","Активный образ жизни"],pm:["Asosiy","Main","Основной"],ps:["Ikkilamchi","Secondary","Вторичный"],
+newb:["Yangi partiya va buyurtma ochish","Open new batch & production order","Открыть новую партию и заказ"],qty:["Miqdor (dona)","Quantity (units)","Количество (шт.)"],rej:["Brak (dona)","Rejects (units)","Брак (шт.)"],openb:["Partiya ochish","Open batch","Открыть партию"],restock:["Kirim (+)","Restock (+)","Пополнить (+)"],
+newt:["Yangi vazifa qoʻshish","Add new task","Добавить задачу"],tph:["Vazifa nomi...","Task title...","Название задачи..."],prio:["Muhim","Urgent","Срочно"],norm:["Oddiy","Normal","Обычная"],addt:["Vazifa qoʻshish","Add task","Добавить задачу"],
+all:["Barchasi","All","Все"],norml:["Meʼyor","Spec","Норма"],val:["Oʻlchov","Reading","Замер"],lowWarn:["Diqqat: baʼzi xomashyolar minimumdan past!","Warning: some raw materials are low!","Внимание: нехватка сырья на складе!"],
+defMsg:["Bir kunlik tushum va ishlab chiqarish xarajati haqida maʼlumot bering.","Provide daily revenue and production cost report.","Предоставьте отчёт о дневной выручке и затратах."],
+reset:["Demo holatga qaytarish","Reset demo","Сбросить демо"],
+short:["Xomashyo yetarli emas","Not enough raw material","Недостаточно сырья"],cxb:["Partiyani bekor qilish","Cancel batch","Отменить партию"],l8:["Partiya bekor qilindi (ombor tiklandi)","Batch cancelled (stock restored)","Партия отменена (склад восстановлен)"],acc:["Buxgalter","Accountant","Бухгалтер"],books:["Buxgalteriya","Accounting","Бухгалтерия"],mm_to:["Kimga","To","Кому"],mm_all:["Barcha boʻlimlar (zavod xodimlaridan tashqari)","All departments (except factory staff)","Все отделы (кроме заводских)"],mm_k0:["Xat","Letter","Письмо"],mm_k1:["Topshiriq","Assignment","Поручение"],tp_rev:["Tushum","Revenue","Выручка"],tp_pay:["Oylik ish haqi hisoboti","Payroll report","Отчёт по зарплате"],tp_util:["Kommunal toʻlovlar","Utility costs","Коммунальные платежи"],tp_tax:["Soliq va hisob-fakturalar","Tax & invoices","Налоги и счета-фактуры"],tp_bud:["Byudjet va xarajatlar","Budget & expenses","Бюджет и расходы"],tp_oth:["Boshqa","Other","Другое"],mm_r:["Javob yozing","Write a reply","Напишите ответ"],ac0:["Asosiy vositalar","Fixed assets","Основные средства"],ac1:["Materiallar","Materials","Материалы"],ac2:["Xaridorlar qarzi","Receivables","Дебиторы"],ac3:["Hisob-kitob schyoti (bank)","Bank account","Расчётный счёт"],ac4:["Yetkazib beruvchilarga qarz","Payables","Кредиторы"],ac5:["Ish haqi boʻyicha qarz","Wages payable","Долг по зарплате"],ac6:["Ustav kapitali","Charter capital","Уставный капитал"],ac7:["Taqsimlanmagan foyda (xususiy kapital)","Retained earnings","Нераспр. прибыль"],ac8:["Sotishdan tushum","Sales revenue","Выручка"],ac9:["Davr xarajatlari","Period expenses","Расходы периода"],bk_a:["Aktiv","Active","Актив"],bk_p:["Passiv","Passive","Пассив"],bk_coa:["Hisoblar rejasi va qoldiqlar (mln soʻm, namunaviy)","Chart of accounts & balances (m UZS, sample)","План счетов и остатки (млн сум)"],bk_dr:["Debet","Debit","Дебет"],bk_cr:["Kredit","Credit","Кредит"],bk_amt:["Summa (mln soʻm)","Amount (m UZS)","Сумма (млн сум)"],bk_post:["Provodka kiritish","Post entry","Провести"],bk_jr:["Jurnal (provodkalar)","Journal entries","Журнал проводок"],bk_nt:["Izoh","Note","Примечание"],bk_eq:["Aktiv = Passiv: balans mos","Balanced","Баланс сходится"],bk_ne:["Balans mos emas","Not balanced","Баланс не сходится"],bk_pay:["Oylik ish haqini hisoblash (Dt 9430 / Kt 6710)","Accrue payroll (Dr 9430 / Cr 6710)","Начислить зарплату (Дт 9430 / Кт 6710)"],bk_paid:["Oylik toʻlash (Dt 6710 / Kt 5110)","Pay wages (Dr 6710 / Cr 5110)","Выплатить (Дт 6710 / Кт 5110)"],bk_docs:["Hujjatlar: bank koʻchirma, hisob-faktura, inventarizatsiya","Documents: bank statements, invoices, inventory","Документы: выписки, счета-фактуры, инвентаризация"],bk_d0:["Bank koʻchirmasi","Bank statement","Банковская выписка"],bk_d1:["Hisob-faktura","Invoice","Счёт-фактура"],bk_d2:["Inventarizatsiya dalolatnomasi","Inventory act","Акт инвентаризации"],bk_d3:["Aktivlar hisoboti","Assets report","Отчёт по активам"],bk_no:["Raqam","No.","Номер"],bk_add:["Qoʻshish","Add","Добавить"],bk_ro:["Faqat koʻrish: provodkani buxgalter kiritadi.","View only: the accountant posts entries.","Только просмотр: проводки вводит бухгалтер."],l9:["Provodka kiritildi","Entry posted","Проводка проведена"],l10:["Hujjat qoʻshildi","Document added","Документ добавлен"]
+};
+const ALL_TABS=["home","finance","growth","hr","msgs","factory","quality","tasks","ideas","books"];
+const ROLES={ceo:ALL_TABS,acc:["home","books","msgs","tasks"],ops:["home","growth","msgs","factory","quality","tasks","ideas"],hr:["home","hr","tasks","msgs"],stat:["home","finance","growth","msgs"],qc:["home","quality","factory","tasks"],emp:["home","factory","tasks"]};
+const RCP=["ops","hr","stat","acc","qc"],TOP=["rev","pay","util","tax","bud","oth"];
+const ACC=[["0100","ac0",0,600],["1000","ac1",0,150],["4010","ac2",0,80],["5110","ac3",0,270],["6010","ac4",1,90],["6710","ac5",1,40],["8300","ac6",1,800],["8700","ac7",1,170],["9010","ac8",1,0],["9430","ac9",0,0]];
+const POS=[1,2,2,1,1,6,1,1,1];
+const VOL=[3.6,7.2,10.8],FIX=[2.4,3,3.6],MKT=[3,3.6,4],SF=[.8,1,1.2],CF=[1.05,1,.98],BUD=[1,.8,.4,.4,.2,.2];
+// BOM per 1,000 units: [water_L, sugar_kg, conc_kg, pet_pcs, cans_pcs, caps_pcs, co2_kg]
+const PRODS=[
+  {name:"PEAK Frost 0.5 L PET",code:"FROST",bom:[500,50,2.5,1000,0,1000,6],brix:[10.0,11.5]},
+  {name:"PEAK Citrus 0.33 L",code:"CITRUS",bom:[330,33,1.8,0,1000,0,4.5],brix:[9.5,11.0]},
+  {name:"PEAK Berry 1.0 L PET",code:"BERRY",bom:[1000,100,5.0,1000,0,1000,11],brix:[10.5,12.0]},
+  {name:"PEAK Zero 0.5 L PET",code:"ZERO",bom:[500,0,2.5,1000,0,1000,6],brix:[0.0,0.5]}
+];
+// Numeric specs for quality checks: [min, max]
+const QSPEC={0:[9.5,12.0],1:[2.8,3.5],2:[3.5,4.5],3:[98,102]};
+const KT=[3.6,12.96,1500,150,100000,35,30],RK=[16,15,12,12,10],QS=[.4,.8,1.4,1],OUT=[[4,300],[6,800],[9,1500],[12,1500]];
+const BI=[[5,2],[4,2],[4,3],[4,2],[4,3],[3,2]],AI=[[5,4],[5,3],[5,4],[4,3],[4,2],[4,3]];
+
+function defaultState(){
+  return {
+    lang:0,role:"ceo",tab:"home",sc:1,price:3600,vol:3.6,kpi:["","","","","","",""],
+    filled:[0,0,0,0,0,0,0,0,0],
+    orders:[["PO-2041","PEAK Frost 0.5 L PET",12000,12000,"2"],["PO-2042","PEAK Citrus 0.33 L",9600,9600,"1"],["PO-2043","PEAK Berry 1.0 L PET",6000,6000,"2"],["PO-2044","PEAK Zero 0.5 L PET",8000,5200,"1"]],
+    inv:[[12000,1500],[1800,2000],[96,60],[24000,15000],[8200,10000],[31000,20000],[540,300]],
+    batches:[
+      {id:"PEAK-FROST-20261213-001",p:"PEAK Frost 0.5 L PET",line:"2",qty:12000,rej:180,c:[1,1,1,1,0,0],m:[10.6,3.1,4.0,100.2,null,null],rel:0,relBy:"",relAt:""},
+      {id:"PEAK-CITRUS-20261212-002",p:"PEAK Citrus 0.33 L",line:"1",qty:9600,rej:240,c:[1,1,1,1,1,1],m:[10.2,3.0,3.9,99.8,null,null],rel:0,relBy:"",relAt:""},
+      {id:"PEAK-BERRY-20261211-001",p:"PEAK Berry 1.0 L PET",line:"2",qty:6000,rej:310,c:[1,2,1,1,1,1],m:[11.1,3.8,4.1,100.0,null,null],rel:0,relBy:"",relAt:""}
+    ],
+    tasks:[
+      {tk:0,w:"w0",d:"d0",st:0,pr:1},
+      {tk:1,w:"w0",d:"d1",st:2,pr:0},
+      {tk:2,w:"w1",d:"d0",st:3,pr:0}
+    ],
+    sal:[12,7,6,6,7,4.5,6,6,6],
+    cands:[{n:"Aziza K.",p:2,d:"2026-12-16T10:00",s:1},{n:"Jasur M.",p:5,d:"2026-12-16T14:30",s:1},{n:"Dilnoza R.",p:8,d:"2026-12-17T11:00",s:0},{n:"Sardor T.",p:1,d:"",s:0}],
+    msgs:[{def:1,to:"stat",tp:"rev",k:0,t:"",ts:"2026-12-13 09:00",r:[]}],ledger:[],docs:[],
+    log:[],
+    tFilter:"all"
+  };
+}
+let S=defaultState();
+try{
+  const s=JSON.parse(localStorage.getItem("peakos5")||"null");
+  if(s&&s.batches&&s.tasks&&s.inv&&s.orders)Object.assign(S,s);
+}catch(e){}
+function save(){try{localStorage.setItem("peakos5",JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id),t=k=>D[k]?D[k][S.lang]:k,f=(x,d=2)=>(+x).toFixed(d),n=x=>Math.round(x).toLocaleString("en-US").replace(/,/g," ");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),now=()=>{const d=new Date(),p=x=>String(x).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())},ldate=()=>now().slice(0,10);
+const A=(k,det="")=>{S.log.push({ts:now(),w:S.role,k,det});S.log=S.log.slice(-200)};
+let toastTimer;
+function showToast(msg){const el=$("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2600)}
+
+function calc(y){const v=(y?VOL[y]:S.vol)*SF[S.sc],vc=2300*CF[S.sc],m=S.price-vc,rev=v*S.price/1000,op=v*m/1000-FIX[y]-MKT[y];return{v,vc,m,rev,op,be:(FIX[y]+MKT[y])*1000/m}}
+function payback(){const a=calc(0),b=calc(1);return a.op<0&&b.op>0?12+(-a.op)/(b.op/12):null}
+function bars(d,l){const lo=Math.min(0,...d),hi=Math.max(0,...d),r=hi-lo||1,z=100-(0-lo)/r*90;return`<svg viewBox="0 0 300 130" width="100%" role="img">${d.map((v,i)=>{const h=Math.abs(v)/r*90,x=i*300/d.length+14,w=300/d.length-28;return`<rect x="${x}" y="${v>=0?z-h:z}" width="${w}" height="${Math.max(h,1)}" rx="4" fill="${v<0?"var(--bad)":"var(--ice)"}"/><text x="${x+w/2}" y="${v>=0?z-h-4:z+h+11}" font-size="9" text-anchor="middle" fill="var(--ink)">${f(v,v%1?2:0)}</text><text x="${x+w/2}" y="126" font-size="9" text-anchor="middle" fill="var(--mute)">${l[i]}</text>`}).join("")}</svg>`}
+const sc=()=>`<div class="seg" style="margin-bottom:12px">${[0,1,2].map(i=>`<button class="${S.sc==i?"on":""}" data-sc="${i}">${t("sc"+i)}</button>`).join("")}</div>`;
+function bstat(b){if(b.rel)return["s0","ok"];if(b.c.includes(2))return["s1","bad"];if(b.c.includes(0))return["s2","warn"];return["s3","ok"]}
+function getSpec(b,ci){
+  if(ci===0){const pr=PRODS.find(x=>x.name===b.p);if(pr)return pr.brix}
+  return QSPEC[ci]||null;
+}
+
+function fin(){
+  const c=calc(0),p=payback();
+  const maxY=Math.max(35, 8*S.price/1000, FIX[0]+MKT[0]+8*c.vc/1000);
+  const X=v=>20+Math.min(Math.max(v,0),8)*33, Y=v=>140-Math.min(Math.max(v,0),maxY)/maxY*125;
+  const line=(fn,col)=>`<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${[0,8].map(v=>X(v)+","+Y(fn(v))).join(" ")}"/>`;
+  return`<div class="grid"><div class="card"><div class="lbl">${t("op")} · ${t("y1")}</div><div class="big" style="color:var(${c.op<0?"--bad":"--ok"})">${f(c.op)}</div><div class="lbl">${t("bn")}</div></div>
+  <div class="card"><div class="lbl">${t("be")}</div><div class="big">${f(c.be)}</div><div class="lbl">${t("mu")}</div></div>
+  <div class="card"><div class="lbl">${t("pay")}</div><div class="big">${p?f(p,1):"—"}</div><div class="lbl">${t("mo")}</div></div></div>
+  <div class="card" style="margin-top:12px"><svg viewBox="0 0 300 150" width="100%" role="img" aria-label="${t("be")}">${line(v=>v*S.price/1000,"var(--ice)")}${line(v=>FIX[0]+MKT[0]+v*c.vc/1000,"var(--warn)")}
+  <line x1="${X(c.be)}" y1="10" x2="${X(c.be)}" y2="140" stroke="var(--mute)" stroke-dasharray="3"/><circle cx="${X(c.v)}" cy="${Y(c.rev)}" r="4" fill="var(--navy)"/><text x="24" y="12" font-size="9" fill="var(--mute)">${t("bn")}</text><text x="296" y="150" font-size="9" text-anchor="end" fill="var(--mute)">${t("mu")}</text></svg>
+  <div class="lbl"><span style="color:var(--ice)">●</span> ${t("rl")} &nbsp; <span style="color:var(--warn)">●</span> ${t("cl")} &nbsp; ${c.v<c.be?t("lz"):t("pz")}</div></div>`
+}
+const tl=()=>`<h2>${t("tlt")}</h2><div class="card">${[[1,2],[3,3],[4,4],[5,6],[7,9],[10,12]].map((r,i)=>`<div style="margin-bottom:8px"><div class="lbl">${t("tl"+i)}</div><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:2px">${Array.from({length:12},(_,m)=>`<i style="height:10px;border-radius:3px;background:${m+1>=r[0]&&m+1<=r[1]?"var(--ice)":"rgba(120,150,170,.2)"}"></i>`).join("")}</div></div>`).join("")}</div>`;
+const seg=()=>`<h2>${t("segt")}</h2><div class="card"><table>${[0,1,2,3].map(i=>`<tr><td>${t("g"+i)}</td><td>${["Frost, Berry 0,33–0,5 L","Citrus, Zero","1,0 L PET, 6-pack","Zero"][i]}</td><td><span class="pill ${i<2?"ok":""}">${t(i<2?"pm":"ps")}</span></td></tr>`).join("")}</table></div>`;
+
+const V={
+home(){const c=[0,1,2].map(calc);return`<h1>${t("home")}</h1>${sc()}<div class="grid"><div class="card"><div class="lbl">${t("rev")} · ${t("y1")}</div><div class="big">${f(c[0].rev)}</div><div class="lbl">${t("bn")}</div></div><div class="card"><div class="lbl">${t("rev")} · ${t("y3")}</div><div class="big">${f(c[2].rev)}</div><div class="lbl">${t("bn")}</div></div><div class="card"><div class="lbl">${t("op")} · ${t("y1")}</div><div class="big" style="color:var(${c[0].op<0?"--bad":"--ok"})">${f(c[0].op)}</div><div class="lbl">${t("bn")}</div></div><div class="card"><div class="lbl">${t("op")} · ${t("y3")}</div><div class="big">${f(c[2].op)}</div><div class="lbl">${t("bn")}</div></div></div>
+<div class="grid" style="margin-top:12px"><div class="card"><div class="lbl">${t("rev")}, ${t("bn")}</div>${bars(c.map(x=>x.rev),[t("y1"),t("y2"),t("y3")])}</div><div class="card"><div class="lbl">${t("op")}, ${t("bn")}</div>${bars(c.map(x=>x.op),[t("y1"),t("y2"),t("y3")])}</div></div><div class="row"><p class="note">${t("demo")}</p><button class="g" data-reset="1">${t("reset")}</button></div>`},
+
+finance(){return`<h1>${t("finance")}</h1>${sc()}<div class="card"><div class="row"><span>${t("price")}</span><b id="pv">${n(S.price)}</b></div><input type="range" id="pr" min="3240" max="4140" step="60" value="${S.price}" aria-label="${t("price")}"><div class="row"><span>${t("vol")}</span><b id="vv">${f(S.vol,1)}</b></div><input type="range" id="vo" min="2" max="8" step="0.1" value="${S.vol}" aria-label="${t("vol")}"></div><div id="fo">${fin()}</div>
+<h2>${t("bud")}</h2><div class="card">${BUD.map((b,i)=>`<div class="row"><span>${t("b"+i)}</span><b>${f(b,1)}</b></div><div class="bar"><i style="width:${b*100}%"></i></div>`).join("")}</div>`},
+
+growth(){return`<h1>${t("growth")}</h1><div class="grid"><div class="card"><div class="lbl">${t("qs")}</div>${bars(QS,["I","II","III","IV"])}</div><div class="card"><div class="lbl">${t("outl")}</div>${bars(OUT.map(o=>o[1]),OUT.map(o=>o[0]+" "+t("mo")))}</div></div>
+<h2>${t("kpi")}</h2><div class="card"><table><tr><th></th><th>${t("tgt")}</th><th>${t("act")}</th><th></th></tr>${KT.map((k,i)=>{const a=S.kpi[i],p=a===""?null:a/k*100;return`<tr><td>${t("k"+i)}</td><td>${n(k)==k?n(k):k}</td><td><input type="number" min="0" step="any" data-k="${i}" value="${a}" aria-label="${t("k"+i)}"></td><td>${p===null?"":`<span class="pill ${p>=100?"ok":p>=70?"warn":"bad"}">${Math.round(p)}% · ${t(p>=100?"ds":p>=70?"dp":"db")}</span>`}</td></tr>`}).join("")}</table></div>${tl()}${seg()}`},
+
+hr(){
+  const tot=POS.reduce((a,p,i)=>a+p*S.sal[i],0),all=POS.reduce((a,p)=>a+p,0),fil=S.filled.reduce((a,v)=>a+v,0),opn=Math.max(0,all-fil);
+  return`<h1>${t("hr")}</h1><div class="grid"><div class="card"><div class="lbl">${t("hc")}</div><div class="big">${all}</div></div><div class="card"><div class="lbl">${t("vac")}</div><div class="big">${opn}</div></div><div class="card"><div class="lbl">${t("payr")}</div><div class="big">${f(tot,1)}</div></div><div class="card"><div class="lbl">${t("shr")}</div><div class="big">${Math.round(tot/200*100)}%</div></div></div>
+  <div class="card" style="margin-top:12px"><table><tr><th>${t("pos")}</th><th>${t("cnt")}</th><th>${t("fil")}</th><th>${t("opn")}</th><th>${t("sal")}</th><th>${t("sum")}</th></tr>${POS.map((p,i)=>{const fv=S.filled[i]||0,ov=Math.max(0,p-fv);return`<tr><td>${t("p"+i)}</td><td>${p}</td><td><input type="number" min="0" max="${p}" step="1" data-fil="${i}" value="${fv}" aria-label="${t("fil")} ${t("p"+i)}"></td><td><span class="pill ${ov?"warn":"ok"}">${ov}</span></td><td><input type="number" min="0" step="any" data-sal="${i}" value="${S.sal[i]}" aria-label="${t("p"+i)}"></td><td>${f(p*S.sal[i],1)}</td></tr>`}).join("")}</table></div>
+  <h2>${t("cand")}</h2><div class="card"><table><tr><th>${t("nm")}</th><th>${t("pos")}</th><th>${t("iv")}</th><th>${t("status")}</th></tr>${S.cands.map((c,i)=>`<tr><td>${esc(c.n)}</td><td>${t("p"+c.p)}</td><td><input type="datetime-local" data-cd="${i}" value="${c.d}" aria-label="${t("iv")}"></td><td><select data-cs="${i}">${[0,1,2,3,4].map(k=>`<option value="${k}" ${c.s==k?"selected":""}>${t("cs"+k)}</option>`).join("")}</select></td></tr>`).join("")}</table></div>
+  <div class="card"><div class="ctl"><input type="text" id="cn" placeholder="${t("nm")}" aria-label="${t("nm")}"><select id="cp">${POS.map((p,i)=>`<option value="${i}">${t("p"+i)}</option>`).join("")}</select><input type="datetime-local" id="cd" aria-label="${t("iv")}"><button data-addc="1">${t("addc")}</button></div></div>`
+},
+
+msgs(){
+  const r=S.role,ceo=r=="ceo",L=S.msgs.map((m,i)=>({m,i})).filter(({m})=>ceo||m.to==r||(m.to=="all"&&r!="emp"));
+  return`<h1>${t("msgs")}</h1>${ceo?`<div class="card"><b>${t("newm")}</b><div class="ctl" style="margin:8px 0"><select id="mto" aria-label="${t("mm_to")}"><option value="all">${t("mm_all")}</option>${RCP.map(k=>`<option value="${k}">${t(k)}</option>`).join("")}</select><select id="mtp">${TOP.map(k=>`<option value="${k}">${t("tp_"+k)}</option>`).join("")}</select><select id="mk"><option value="0">${t("mm_k0")}</option><option value="1">${t("mm_k1")}</option></select><input type="date" id="mdue" value="${ldate()}"></div><textarea id="mt" rows="3" placeholder="${t("ph")}" aria-label="${t("newm")}"></textarea><button data-send="1">${t("send")}</button></div>`:""}
+  ${L.map(({m,i})=>{const rs=m.r||[],can=!ceo&&!rs.some(x=>x.w==r);return`<div class="card"><div class="row"><b>${t("ceo")} → ${m.to=="all"?t("mm_all"):t(m.to)}</b><span class="pill ${rs.length?"ok":"warn"}">${t(rs.length?"rep":"wait")}</span></div><div style="margin:6px 0"><span class="pill">${t("tp_"+m.tp)}</span> ${m.k?`<span class="pill bad">${t("mm_k1")}${m.due?" · "+esc(m.due):""}</span>`:""}</div><div>${esc(m.def?t("defMsg"):m.t)}</div><div class="lbl">${m.ts}</div>${rs.map(x=>`<div style="margin-top:10px"><b>${t(x.w)} → ${t("ceo")}</b><div>${esc(x.t)}</div><div class="lbl">${x.ts}</div></div>`).join("")}${can?`<div style="margin-top:10px"><textarea id="ra${i}" rows="2" placeholder="${t("mm_r")}" aria-label="${t("mm_r")}"></textarea><button data-reply="${i}">${t("sendr")}</button></div>`:""}</div>`}).join("")}
+  <h2>${t("logt")}</h2><div class="card">${S.log.slice(-10).reverse().map(l=>`<div class="row"><span>${t(l.k)}${l.det?` — <b>${esc(l.det)}</b>`:""}</span><span class="lbl">${t(l.w)} · ${l.ts}</span></div>`).join("")||`<div class="lbl">—</div>`}</div>`
+},
+
+ideas(){
+  const rk=RK.map((s,i)=>`<div class="row"><span>${t("r"+i)}</span><span class="pill ${s>=15?"bad":s>=12?"warn":""}">${s}</span></div>`).join("");
+  const li=(A,p)=>A.map((a,i)=>[i,a[0]/a[1]]).sort((x,y)=>y[1]-x[1]).map(([i,v])=>`<div class="row"><span>${t(p+i)}</span><span class="pill ok">${f(v,1)}</span></div>`).join("");
+  return`<h1>${t("ideas")}</h1><div class="card"><b>${t("risk")}</b>${rk}</div><div class="card"><b>${t("bi")}</b>${li(BI,"i")}</div><div class="card"><b>${t("ai")}</b>${li(AI,"u")}</div>`
+},
+
+factory(){
+  const can=S.role=="ceo"||S.role=="ops";
+  const hasLow=S.inv.some(i=>i[0]<i[1]);
+  return`<h1>${t("factory")}</h1>
+  ${hasLow?`<div class="card" style="border-left:4px solid var(--bad)"><b>${t("lowWarn")}</b></div>`:""}
+  ${can?`<div class="card"><b>${t("newb")}</b><div class="ctl" style="margin-top:8px">
+    <select id="bp" aria-label="${t("product")}">${PRODS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join("")}</select>
+    <select id="bl" aria-label="${t("line")}"><option value="1">${t("line")} 1</option><option value="2" selected>${t("line")} 2</option></select>
+    <input type="number" id="bq" min="100" step="100" value="5000" placeholder="${t("qty")}" aria-label="${t("qty")}">
+    <input type="number" id="br" min="0" step="10" value="0" placeholder="${t("rej")}" aria-label="${t("rej")}">
+    <button data-newb="1">${t("openb")}</button>
+  </div></div>`:""}
+  <div class="card"><table><tr><th>${t("order")}</th><th>${t("product")}</th><th>${t("line")}</th><th>${t("planned")}</th><th>${t("actual")}</th><th>${t("done")}</th></tr>${S.orders.map(o=>{const c=Math.round(o[3]/o[2]*100);return`<tr><td>${esc(o[0])}</td><td>${esc(o[1])}</td><td>${esc(o[4])}</td><td>${n(o[2])}</td><td>${n(o[3])}</td><td style="min-width:100px"><div class="bar"><i style="width:${Math.min(c,100)}%"></i></div>${c}%</td></tr>`}).join("")}</table></div>
+  <div class="card"><table><tr><th>${t("item")}</th><th>${t("have")}</th><th>${t("min")}</th><th>${t("status")}</th>${can?`<th>${t("restock")}</th>`:""}</tr>${S.inv.map((i,k)=>`<tr><td>${t("n"+k)}</td><td><b>${n(i[0])}</b></td><td>${n(i[1])}</td><td><span class="pill ${i[0]<i[1]?"bad":"ok"}">${i[0]<i[1]?t("lowS"):t("okS")}</span></td>${can?`<td><div class="ctl"><input type="number" min="1" step="any" id="rs${k}" placeholder="+" aria-label="${t("n"+k)}"><button class="g" data-rs="${k}">+</button></div></td>`:""}</tr>`).join("")}</table></div>`
+},
+
+quality(){
+  const can=S.role=="qc",mgr=S.role=="ceo"||S.role=="ops";
+  return`<h1>${t("quality")}</h1>${can?"":`<div class="card">${t("rolenote")}</div>`}
+  ${mgr?`<div class="card"><b>${t("newb")}</b><div class="ctl" style="margin-top:8px">
+    <select id="bp" aria-label="${t("product")}">${PRODS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join("")}</select>
+    <select id="bl" aria-label="${t("line")}"><option value="1">${t("line")} 1</option><option value="2" selected>${t("line")} 2</option></select>
+    <input type="number" id="bq" min="100" step="100" value="5000" placeholder="${t("qty")}" aria-label="${t("qty")}">
+    <input type="number" id="br" min="0" step="10" value="0" placeholder="${t("rej")}" aria-label="${t("rej")}">
+    <button data-newb="1">${t("openb")}</button>
+  </div></div>`:""}
+  ${S.batches.map((b,bi)=>{
+    const[st,cl]=bstat(b),y=((b.qty-b.rej)/b.qty*100).toFixed(1),all=b.c.every(x=>x==1);
+    return`<div class="card">
+      <div class="row"><b>${esc(b.id)}</b><span class="pill ${cl}">${t(st)}</span></div>
+      <div class="lbl">${esc(b.p)} · ${t("line")} ${esc(b.line)} · ${n(b.qty)} ${t("made")} · ${t("rej")}: ${can&&!b.rel?`<input type="number" min="0" max="${b.qty}" step="1" data-brej="${bi}" value="${b.rej}" style="width:75px;padding:3px 6px" aria-label="${t("rej")}">`:n(b.rej)} · ${t("yield")} ${y}%</div>
+      ${b.rel&&b.relAt?`<div class="lbl" style="margin-top:4px">${esc(b.relBy)} · ${b.relAt}</div>`:""}
+      <div style="margin-top:8px">
+      ${b.c.map((v,ci)=>{
+        const sp=getSpec(b,ci),mv=b.m&&b.m[ci]!==null&&b.m[ci]!==undefined?b.m[ci]:"";
+        if(sp){
+          return`<div class="row">
+            <span>${t("c"+ci)} <span class="lbl">(${t("norml")}: ${sp[0]}–${sp[1]})</span></span>
+            <span class="ctl">
+              ${b.rel?`<b>${mv!==""?mv:"—"}</b> <span class="pill ${["warn","ok","bad"][v]}">${t(["pending","pass","fail"][v])}</span>`:`<input type="number" step="0.1" data-qm="${bi}" data-qc="${ci}" value="${mv}" placeholder="${t("val")}" ${can?"":"disabled"} aria-label="${t("c"+ci)}"><span class="pill ${["warn","ok","bad"][v]}">${t(["pending","pass","fail"][v])}</span>`}
+            </span>
+          </div>`;
+        }
+        return`<div class="row"><span>${t("c"+ci)}</span><span>${b.rel?`<span class="pill ${["warn","ok","bad"][v]}">${t(["pending","pass","fail"][v])}</span>`:[0,1,2].map(k=>`<button class="${v==k?"":"g"}" ${can?"":"disabled"} data-b="${bi}" data-c="${ci}" data-v="${k}">${t(["pending","pass","fail"][k])}</button>`).join(" ")}</span></div>`;
+      }).join("")}
+      </div>
+      ${b.rel?"":`<div style="margin-top:8px" class="ctl"><button ${can&&all?"":"disabled"} data-rel="${bi}">${t("release")}</button>${mgr&&b.used?`<button class="b" data-cxb="${bi}">${t("cxb")}</button>`:""}</div>`}
+      <p class="note">${t("spec")}</p>
+    </div>`
+  }).join("")}`
+},
+
+books(){
+  const can=S.role=="acc",bal=a=>{let d=0,c=0;S.ledger.forEach(e=>{if(e.dr==a[0])d+=e.amt;if(e.cr==a[0])c+=e.amt});return a[2]?a[3]+c-d:a[3]+d-c},
+  tA=ACC.filter(a=>!a[2]).reduce((x,a)=>x+bal(a),0),tP=ACC.filter(a=>a[2]).reduce((x,a)=>x+bal(a),0),ok=Math.abs(tA-tP)<.001,
+  opt=ACC.map(a=>`<option value="${a[0]}">${a[0]} ${t(a[1])}</option>`).join(""),
+  pay=POS.reduce((x,p,i)=>x+p*S.sal[i],0);
+  return`<h1>${t("books")}</h1>${can?"":`<div class="card">${t("bk_ro")}</div>`}
+  <div class="card"><b>${t("bk_coa")}</b> <span class="pill ${ok?"ok":"bad"}">${t(ok?"bk_eq":"bk_ne")}</span><table><tr><th>№</th><th></th><th></th><th>${t("bk_amt")}</th></tr>${ACC.map(a=>`<tr><td>${a[0]}</td><td>${t(a[1])}</td><td>${t(a[2]?"bk_p":"bk_a")}</td><td><b>${f(bal(a),1)}</b></td></tr>`).join("")}<tr><td colspan="3"><b>${t("bk_a")} / ${t("bk_p")}</b></td><td><b>${f(tA,1)} / ${f(tP,1)}</b></td></tr></table></div>
+  ${can?`<div class="card"><b>${t("bk_post")}</b><div class="ctl" style="margin:8px 0"><select id="jd" aria-label="${t("bk_dr")}">${opt}</select><select id="jc" aria-label="${t("bk_cr")}">${opt}</select><input type="number" step="any" id="ja" placeholder="${t("bk_amt")}"><input type="text" id="jn" placeholder="${t("bk_nt")}"></div><button data-post="1">${t("bk_post")}</button>
+  <div class="ctl" style="margin-top:10px"><button class="g" data-pp="0">${t("bk_pay")} · ${f(pay,1)}</button><button class="g" data-pp="1">${t("bk_paid")}</button></div></div>`:""}
+  <div class="card"><b>${t("bk_jr")}</b><table>${S.ledger.slice(-8).reverse().map(e=>`<tr><td>${e.ts}</td><td>${t("bk_dr")} ${e.dr}</td><td>${t("bk_cr")} ${e.cr}</td><td><b>${f(e.amt,1)}</b></td><td>${esc(e.n)}</td></tr>`).join("")||"<tr><td>—</td></tr>"}</table></div>
+  <div class="card"><b>${t("bk_docs")}</b>${can?`<div class="ctl" style="margin:8px 0"><select id="dt">${[0,1,2,3].map(k=>`<option value="${k}">${t("bk_d"+k)}</option>`).join("")}</select><input type="text" id="dn" placeholder="${t("bk_no")}"><input type="number" step="any" id="dm" placeholder="${t("bk_amt")}"><button data-doc="1">${t("bk_add")}</button></div>`:""}<table>${S.docs.slice(-8).reverse().map(x=>`<tr><td>${x.ts}</td><td>${t("bk_d"+x.k)}</td><td>${esc(x.no)}</td><td><b>${f(x.amt,1)}</b></td></tr>`).join("")||"<tr><td>—</td></tr>"}</table></div>`
+},
+tasks(){
+  const mgr=S.role=="ceo"||S.role=="ops"||S.role=="hr";
+  const rows=S.tasks.map((k,i)=>({k,i})).filter(({k})=>S.tFilter==="all"||(S.tFilter==="open"&&k.st<4)||(S.tFilter==="done"&&k.st==4));
+  return`<h1>${t("tasks")}</h1>
+  ${mgr?`<div class="card"><b>${t("newt")}</b><div class="ctl" style="margin-top:8px">
+    <input type="text" id="tt" placeholder="${t("tph")}" style="flex:1;min-width:180px" aria-label="${t("task")}">
+    <select id="tw" aria-label="${t("owner")}">${["w0","w1","qc","stat","hr","acc"].map(w=>`<option value="${w}">${t(w)}</option>`).join("")}</select>
+    <input type="date" id="td" value="${ldate()}" aria-label="${t("due")}">
+    <select id="tp" aria-label="${t("prio")}"><option value="0">${t("norm")}</option><option value="1">${t("prio")}</option></select>
+    <button data-addt="1">${t("addt")}</button>
+  </div></div>`:""}
+  <div class="seg" style="margin-bottom:10px">
+    <button class="${S.tFilter==="all"?"on":""}" data-tf="all">${t("all")}</button>
+    <button class="${S.tFilter==="open"?"on":""}" data-tf="open">${t("dp")}</button>
+    <button class="${S.tFilter==="done"?"on":""}" data-tf="done">${t("ds")}</button>
+  </div>
+  <div class="card"><table><tr><th>${t("task")}</th><th>${t("owner")}</th><th>${t("due")}</th><th>${t("status")}</th><th></th></tr>${rows.map(({k,i})=>{
+    const nx=k.st+1,show=nx<5,ok=show&&(nx==4?mgr:!mgr);
+    const title=k.title?esc(k.title):t("t"+k.tk);
+    const owner=t(k.w);
+    const due=k.due?esc(k.due):t(k.d);
+    return`<tr><td>${k.pr?`<span class="pill bad" style="margin-right:4px">!</span>`:""}${title}</td><td>${owner}</td><td>${due}</td><td><span class="pill ${k.st==4?"ok":k.st==3?"warn":""}">${t("ts"+k.st)}</span></td><td class="ctl">${show?`<button class="g" ${ok?"":"disabled"} data-t="${i}">${t("a"+nx)}</button>`:""}${k.st==3&&mgr?`<button class="b" data-trej="${i}">${t("rejBtn")}</button>`:""}</td></tr>`
+  }).join("")}</table></div>`
+}
+};
+
+function render(){
+  const a=ROLES[S.role]||ALL_TABS,c=a.includes(S.tab)?S.tab:a[0];
+  S.tab=c;
+  $("nav").innerHTML=a.map(v=>`<button type="button" data-tab="${v}" class="${v==c?"on":""}">${t(v)}</button>`).join("");
+  $("lang").innerHTML=["UZ","EN","RU"].map((l,i)=>`<button class="${i==S.lang?"on":""}" data-l="${i}">${l}</button>`).join("");
+  $("role").innerHTML=Object.keys(ROLES).map(k=>`<option value="${k}" ${k==S.role?"selected":""}>${t(k)}</option>`).join("");
+  document.documentElement.lang=LG[S.lang];$("view").innerHTML=V[c]();
+}
+$("nav").onclick=e=>{const btn=e.target.closest("[data-tab]");if(!btn)return;S.tab=btn.dataset.tab;save();render()};
+$("role").onchange=e=>{S.role=e.target.value;save();render()};
+$("lang").onclick=e=>{const l=e.target.dataset.l;if(l===undefined)return;S.lang=+l;save();render()};
+$("theme").onclick=()=>{const r=document.documentElement;r.dataset.theme=getComputedStyle(r).colorScheme=="dark"?"light":"dark"};
+
+$("view").oninput=e=>{
+  const i=e.target.id;
+  if(i!="pr"&&i!="vo")return;
+  if(i=="pr"){S.price=+e.target.value;$("pv").textContent=n(S.price)}
+  else{S.vol=+e.target.value;$("vv").textContent=f(S.vol,1)}
+  $("fo").innerHTML=fin();save();
+};
+
+$("view").onchange=e=>{
+  const d=e.target.dataset,v=e.target.value;
+  if(d.k!==undefined)S.kpi[d.k]=v===""?"":+v;
+  else if(d.sal!==undefined)S.sal[d.sal]=+v||0;
+  else if(d.fil!==undefined){const idx=+d.fil;S.filled[idx]=Math.max(0,Math.min(POS[idx],Math.round(+v||0)))}
+  else if(d.cs!==undefined){
+    const ci=+d.cs,prev=S.cands[ci].s,nv=+v;
+    S.cands[ci].s=nv;
+    const p=S.cands[ci].p;
+    if(nv===4&&prev!==4&&S.filled[p]<POS[p])S.filled[p]++;
+    else if(prev===4&&nv!==4&&S.filled[p]>0)S.filled[p]--;
+  }
+  else if(d.cd!==undefined)S.cands[d.cd].d=v;
+  else if(d.brej!==undefined){const b=S.batches[d.brej];b.rej=Math.max(0,Math.min(b.qty,Math.round(+v||0)))}
+  else if(d.qm!==undefined){
+    const b=S.batches[d.qm],ci=+d.qc;
+    if(v===""){b.m[ci]=null;b.c[ci]=0}
+    else{
+      const num=+v;b.m[ci]=num;
+      const sp=getSpec(b,ci);
+      b.c[ci]=(num>=sp[0]&&num<=sp[1])?1:2;
+    }
+  }
+  else return;
+  save();render();
+};
+
+$("view").onclick=e=>{
+  const d=e.target.dataset;
+  if(d.sc!==undefined)S.sc=+d.sc;
+  else if(d.c!==undefined){S.batches[d.b].c[d.c]=+d.v}
+  else if(d.rel!==undefined){
+    const b=S.batches[d.rel];
+    if(b.c.every(x=>x==1)){b.rel=1;b.relBy=t(S.role);b.relAt=now();A("l2",b.id);showToast(t("s0")+": "+b.id)}
+  }
+  else if(d.t!==undefined){S.tasks[d.t].st++}
+  else if(d.trej!==undefined){S.tasks[d.trej].st=2;A("l5")}
+  else if(d.tf!==undefined){S.tFilter=d.tf}
+  else if(d.addt!==undefined){
+    const tt=$("tt").value.trim();if(!tt)return;
+    S.tasks.unshift({title:tt,w:$("tw").value,due:$("td").value,st:0,pr:+$("tp").value});
+    A("l4",tt);showToast(t("l4"));
+  }
+  else if(d.newb!==undefined){
+    const pr=PRODS[+$("bp").value],ln=$("bl").value,qty=Math.max(100,Math.round(+$("bq").value||0)),rej=Math.max(0,Math.min(qty,Math.round(+$("br").value||0)));
+    const dt=ldate().replace(/-/g,"");
+    const used=pr.bom.map(p=>+(p*qty/1000).toFixed(1));
+    const sh=used.findIndex((u,i)=>u>S.inv[i][0]);
+    if(sh>=0){showToast(t("short")+": "+t("n"+sh));return}
+    const pre=`PEAK-${pr.code}-${dt}-`;
+    const mx=S.batches.filter(b=>b.id.startsWith(pre)).reduce((m,b)=>Math.max(m,+b.id.slice(pre.length)||0),0);
+    const id=pre+String(mx+1).padStart(3,"0");
+    const po=`PO-${S.orders.reduce((m,o)=>Math.max(m,+String(o[0]).slice(3)||0),2040)+1}`;
+    used.forEach((u,idx)=>{S.inv[idx][0]=+(S.inv[idx][0]-u).toFixed(1)});
+    S.orders.unshift([po,pr.name,qty,qty,ln]);
+    S.batches.unshift({id,p:pr.name,line:ln,qty,rej,c:[0,0,0,0,0,0],m:[null,null,null,null,null,null],rel:0,relBy:"",relAt:"",po,used});
+    A("l6",id);showToast(t("l6"));
+  }
+  else if(d.cxb!==undefined){const b=S.batches[d.cxb];if(!b||b.rel||!b.used)return;b.used.forEach((u,i)=>{S.inv[i][0]=+(S.inv[i][0]+u).toFixed(1)});S.orders=S.orders.filter(o=>o[0]!==b.po);S.batches.splice(+d.cxb,1);A("l8",b.id);showToast(t("l8"))}
+  else if(d.rs!==undefined){
+    const idx=+d.rs,amt=+$("rs"+idx).value;
+    if(!amt||amt<=0)return;
+    S.inv[idx][0]=+(S.inv[idx][0]+amt).toFixed(1);
+    A("l7",t("n"+idx)+" +"+amt);showToast(t("l7"));
+  }
+  else if(d.send!==undefined){const x=$("mt").value.trim();if(!x)return;S.msgs.unshift({def:0,to:$("mto").value,tp:$("mtp").value,k:+$("mk").value,due:$("mdue").value,t:x,ts:now(),r:[]});A("l0");showToast(t("l0"))}
+  else if(d.reply!==undefined){const i=d.reply,x=$("ra"+i).value.trim();if(!x)return;(S.msgs[i].r=S.msgs[i].r||[]).push({w:S.role,t:x,ts:now()});A("l1");showToast(t("l1"))}
+  else if(d.post!==undefined){const dr=$("jd").value,cr=$("jc").value,am=+$("ja").value;if(dr==cr||!(am>0))return;S.ledger.push({ts:now(),dr,cr,amt:am,n:$("jn").value.trim()});A("l9",dr+"/"+cr);showToast(t("l9"))}
+  else if(d.pp!==undefined){const am=POS.reduce((x,p,i)=>x+p*S.sal[i],0),pp=d.pp=="0";S.ledger.push({ts:now(),dr:pp?"9430":"6710",cr:pp?"6710":"5110",amt:am,n:t("tp_pay")});A("l9",t("tp_pay"));showToast(t("l9"))}
+  else if(d.doc!==undefined){const am=+$("dm").value,no=$("dn").value.trim();if(!no)return;S.docs.push({ts:now(),k:+$("dt").value,no,amt:am||0});A("l10",no);showToast(t("l10"))}
+  else if(d.addc!==undefined){const x=$("cn").value.trim();if(!x)return;S.cands.push({n:x,p:+$("cp").value,d:$("cd").value,s:0});A("l3",x);showToast(t("l3"))}
+  else if(d.reset!==undefined){S=defaultState();try{localStorage.removeItem("peakos5")}catch(err){}}
+  else return;
+  save();render();
+};
+render();
+</script>
+</body>
+</html>
