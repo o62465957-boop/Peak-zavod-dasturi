@@ -1,7 +1,7 @@
 package com.example.ui
 
-import android.util.Log
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.core.i18n.Strings
 import com.example.data.local.AppConfigEntity
@@ -14,46 +14,32 @@ import com.example.data.local.InventoryItemEntity
 import com.example.data.local.JournalEntryEntity
 import com.example.data.local.MessageEntity
 import com.example.data.local.OpResult
+import com.example.data.local.PeakFactoryDatabase
 import com.example.data.local.PeakFactoryRepository
 import com.example.data.local.ProductionOrderEntity
 import com.example.data.local.QualityBatchEntity
+import com.example.data.local.SessionPreferences
 import com.example.data.local.SessionPrefsState
 import com.example.data.local.TaskItemEntity
 import com.example.data.local.UserEntity
-import com.example.data.remote.CloudSyncRepository
 import com.example.domain.AppLang
 import com.example.domain.NavModule
 import com.example.domain.PasswordHasher
 import com.example.domain.UserRole
-import com.google.firebase.firestore.FirebaseFirestoreException
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-
-sealed interface CloudStreamState {
-    data object Syncing : CloudStreamState
-    data class Connected(val remoteBatchCount: Int, val remoteTaskCount: Int) : CloudStreamState
-    data class Error(val message: String) : CloudStreamState
-}
 
 data class MainUiState(
     val isReady: Boolean = false,
     val lang: AppLang = AppLang.UZ,
     val darkThemeOverride: Boolean? = null,
-    val googleUserId: String = "",
-    val googleEmail: String = "",
-    val googleDisplayName: String = "",
-    val cloudSynced: Boolean = false,
-    val cloudSyncError: String? = null,
     val currentUser: UserEntity? = null,
     val currentRole: UserRole? = null,
     val activeModule: NavModule = NavModule.HOME,
@@ -87,8 +73,7 @@ private data class SessionRuntimeState(
     val isLocked: Boolean = false,
     val authErrorKey: String? = null,
     val toastMessage: String? = null,
-    val taskFilter: String = "all",
-    val writeError: String? = null
+    val taskFilter: String = "all"
 )
 
 private data class OperationsBundle(
@@ -109,44 +94,15 @@ private data class CorporateBundle(
     val users: List<UserEntity>
 )
 
-class MainViewModel(
-    private val repo: PeakFactoryRepository,
-    private val cloudRepo: CloudSyncRepository,
-    private val googleUserId: String,
-    private val googleEmail: String,
-    private val googleDisplayName: String
-) : ViewModel() {
+class MainViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val prefs = repo.prefs
+    private val db = PeakFactoryDatabase.getInstance(application)
+    private val prefs = SessionPreferences(application)
+    private val repo = PeakFactoryRepository(db, prefs)
+
     private val runtime = MutableStateFlow(SessionRuntimeState())
     private var lastInteractionMs: Long = System.currentTimeMillis()
     private var latestPrefs: SessionPrefsState = SessionPrefsState()
-
-    // Two-tier Flow error handling: unwrap CancellationException -> FirebaseFirestoreException before stateIn
-    private val cloudStreamState: StateFlow<CloudStreamState> = combine(
-        cloudRepo.observeWorkspaceProfile(googleUserId),
-        cloudRepo.observeBatches(googleUserId),
-        cloudRepo.observeTasks(googleUserId),
-        cloudRepo.observeJournalEntries(googleUserId),
-        cloudRepo.observeAuditLogs(googleUserId)
-    ) { _, batches, tasks, _, _ ->
-        CloudStreamState.Connected(
-            remoteBatchCount = batches.size,
-            remoteTaskCount = tasks.size
-        ) as CloudStreamState
-    }.catch { error ->
-        val firestoreError = generateSequence(error) { it.cause }
-            .filterIsInstance<FirebaseFirestoreException>()
-            .firstOrNull()
-        if (firestoreError == null && error is CancellationException) throw error
-        val rootError = firestoreError ?: error
-        Log.w(TAG, "Error observing Firestore workspace streams", rootError)
-        emit(CloudStreamState.Error(rootError.localizedMessage ?: "Cloud sync unavailable"))
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = CloudStreamState.Syncing
-    )
 
     private val opsBundle = combine(
         repo.config,
@@ -189,9 +145,8 @@ class MainViewModel(
         prefs.state,
         runtime,
         opsBundle,
-        corpBundle,
-        cloudStreamState
-    ) { prefState, rt, ops, corp, cloud ->
+        corpBundle
+    ) { prefState, rt, ops, corp ->
         latestPrefs = prefState
         val lang = AppLang.fromIndex(prefState.langIdx)
         val role = rt.currentUser?.let { UserRole.fromKey(it.roleKey) }
@@ -200,19 +155,14 @@ class MainViewModel(
         } else {
             NavModule.HOME
         }
+        // Keep currentUser synced with DB updates (e.g. password change or active toggle)
         val syncedUser = rt.currentUser?.let { cur ->
             corp.users.firstOrNull { it.username == cur.username } ?: cur
         }
-        val cloudError = rt.writeError ?: (cloud as? CloudStreamState.Error)?.message
         MainUiState(
             isReady = rt.isReady,
             lang = lang,
             darkThemeOverride = prefState.darkModeOverride,
-            googleUserId = googleUserId,
-            googleEmail = googleEmail,
-            googleDisplayName = googleDisplayName,
-            cloudSynced = cloud is CloudStreamState.Connected && rt.writeError == null,
-            cloudSyncError = cloudError,
             currentUser = syncedUser,
             currentRole = role,
             activeModule = resolvedModule,
@@ -240,12 +190,8 @@ class MainViewModel(
         )
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = MainUiState(
-            googleUserId = googleUserId,
-            googleEmail = googleEmail,
-            googleDisplayName = googleDisplayName
-        )
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = MainUiState()
     )
 
     init {
@@ -272,9 +218,9 @@ class MainViewModel(
                 isLocked = locked
             )
             lastInteractionMs = System.currentTimeMillis()
-            bootstrapCloudWorkspace()
         }
 
+        // Session inactivity timeout watchdog
         viewModelScope.launch {
             while (isActive) {
                 delay(15_000L)
@@ -287,114 +233,6 @@ class MainViewModel(
                 }
             }
         }
-    }
-
-    private suspend fun bootstrapCloudWorkspace() {
-        val remote = try {
-            cloudRepo.observeWorkspaceProfile(googleUserId)
-                .catch { error ->
-                    val firestoreError = generateSequence(error) { it.cause }
-                        .filterIsInstance<FirebaseFirestoreException>()
-                        .firstOrNull()
-                    if (firestoreError == null && error is CancellationException) throw error
-                    emit(null)
-                }
-                .firstOrNull()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-
-        if (remote != null) {
-            repo.applyCloudConfig(
-                scenarioIdx = remote.scenarioIdx.toInt(),
-                priceUzs = remote.priceUzs.toInt(),
-                year1VolM = remote.year1VolM,
-                kpiActuals = remote.kpiActuals
-            )
-        } else {
-            val cfg = repo.getConfig()
-            val kpis = cfg.kpiActualsCsv.split(",").let { parts ->
-                List(7) { i -> parts.getOrNull(i).orEmpty() }
-            }
-            recordCloudResult(
-                cloudRepo.ensureWorkspaceProfile(
-                    displayName = googleDisplayName,
-                    email = googleEmail,
-                    scenarioIdx = cfg.scenarioIdx,
-                    priceUzs = cfg.priceUzs,
-                    year1VolM = cfg.year1VolM,
-                    kpiActuals = kpis
-                )
-            )
-            repo.getAllBatches().forEach { batch ->
-                cloudRepo.upsertOrReleaseBatch(
-                    batchId = batch.batchId,
-                    productName = batch.productName,
-                    line = batch.line,
-                    qty = batch.qty,
-                    rejects = batch.rejects,
-                    released = batch.released,
-                    releasedBy = batch.releasedBy,
-                    releasedAt = batch.releasedAt
-                )
-            }
-            repo.getAllTasks().forEach { task ->
-                val resolvedTitle = if (task.titleKeyIdx != null) {
-                    Strings.get("t${task.titleKeyIdx}", AppLang.EN)
-                } else {
-                    task.customTitle
-                }
-                cloudRepo.upsertTask(
-                    localTaskId = task.id,
-                    title = resolvedTitle,
-                    ownerKey = task.ownerKey,
-                    dueValue = task.dueValue,
-                    status = task.status,
-                    priority = task.priority
-                )
-            }
-        }
-    }
-
-    private fun recordCloudResult(res: Result<Unit>) {
-        res.onSuccess {
-            if (runtime.value.writeError != null) {
-                runtime.value = runtime.value.copy(writeError = null)
-            }
-        }.onFailure { err ->
-            runtime.value = runtime.value.copy(writeError = err.localizedMessage)
-        }
-    }
-
-    private suspend fun pushConfigToCloud() {
-        val cfg = repo.getConfig()
-        val kpis = cfg.kpiActualsCsv.split(",").let { parts ->
-            List(7) { i -> parts.getOrNull(i).orEmpty() }
-        }
-        recordCloudResult(
-            cloudRepo.updateFinanceAndKpis(
-                displayName = googleDisplayName,
-                email = googleEmail,
-                scenarioIdx = cfg.scenarioIdx,
-                priceUzs = cfg.priceUzs,
-                year1VolM = cfg.year1VolM,
-                kpiActuals = kpis
-            )
-        )
-    }
-
-    private suspend fun pushLatestAuditToCloud() {
-        val log = repo.getLatestAuditLog() ?: return
-        cloudRepo.appendAuditLog(
-            logKey = "audit_${log.id}_${System.currentTimeMillis()}",
-            actorRole = log.actorRole,
-            actorUsername = log.actorUsername,
-            actionKey = log.actionKey,
-            details = log.details,
-            timestampLabel = log.timestamp
-        )
     }
 
     fun recordActivity() {
@@ -445,7 +283,6 @@ class MainViewModel(
                         isLocked = false,
                         authErrorKey = null
                     )
-                    pushLatestAuditToCloud()
                 }
                 is AuthResult.Failure -> {
                     runtime.value = runtime.value.copy(authErrorKey = res.errorKey)
@@ -562,10 +399,7 @@ class MainViewModel(
         val actorRole = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.createUser(actorRole, actor.username, username, fullName, role, password)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("user_created")
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("user_created")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -576,10 +410,7 @@ class MainViewModel(
         val actorRole = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.adminResetPassword(actorRole, actor.username, targetUsername, newPassword)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("password_updated")
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("password_updated")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -598,11 +429,7 @@ class MainViewModel(
         val actorRole = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.resetDemoData(actorRole, actor.username)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l_reset")
-                    pushConfigToCloud()
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l_reset")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -612,40 +439,28 @@ class MainViewModel(
     fun setScenario(index: Int) {
         recordActivity()
         val role = uiState.value.currentRole ?: return
-        viewModelScope.launch {
-            repo.updateFinanceConfig(role, scenarioIdx = index)
-            pushConfigToCloud()
-        }
+        viewModelScope.launch { repo.updateFinanceConfig(role, scenarioIdx = index) }
     }
 
     fun setPrice(price: Int) {
         recordActivity()
         val role = uiState.value.currentRole ?: return
         if (!role.canEditFinance) return
-        viewModelScope.launch {
-            repo.updateFinanceConfig(role, priceUzs = price)
-            pushConfigToCloud()
-        }
+        viewModelScope.launch { repo.updateFinanceConfig(role, priceUzs = price) }
     }
 
     fun setYear1Vol(vol: Double) {
         recordActivity()
         val role = uiState.value.currentRole ?: return
         if (!role.canEditFinance) return
-        viewModelScope.launch {
-            repo.updateFinanceConfig(role, year1VolM = vol)
-            pushConfigToCloud()
-        }
+        viewModelScope.launch { repo.updateFinanceConfig(role, year1VolM = vol) }
     }
 
     fun updateKpiActual(index: Int, value: String) {
         recordActivity()
         val role = uiState.value.currentRole ?: return
         if (!role.canEditGrowthKpis) return
-        viewModelScope.launch {
-            repo.updateKpiActual(role, index, value)
-            pushConfigToCloud()
-        }
+        viewModelScope.launch { repo.updateKpiActual(role, index, value) }
     }
 
     // Factory & Inventory
@@ -655,25 +470,7 @@ class MainViewModel(
         val role = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.openProductionBatch(role, user.username, productIdx, line, qty, rejects)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l6")
-                    val newest = repo.getAllBatches().firstOrNull()
-                    if (newest != null) {
-                        recordCloudResult(
-                            cloudRepo.upsertOrReleaseBatch(
-                                batchId = newest.batchId,
-                                productName = newest.productName,
-                                line = newest.line,
-                                qty = newest.qty,
-                                rejects = newest.rejects,
-                                released = newest.released,
-                                releasedBy = newest.releasedBy,
-                                releasedAt = newest.releasedAt
-                            )
-                        )
-                    }
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l6")
                 is OpResult.Error -> {
                     val lang = uiState.value.lang
                     val msg = if (res.detail.isNotBlank()) {
@@ -693,11 +490,7 @@ class MainViewModel(
         val role = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.cancelUnreleasedBatch(role, user.username, batchId)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l8")
-                    recordCloudResult(cloudRepo.deleteUnreleasedBatch(batchId))
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l8")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -711,10 +504,7 @@ class MainViewModel(
         val itemName = Strings.get("n$itemId", lang)
         viewModelScope.launch {
             when (val res = repo.restockInventory(role, user.username, itemId, amount, itemName)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l7")
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l7")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -724,23 +514,7 @@ class MainViewModel(
     fun updateBatchRejects(batchId: String, rejects: Int) {
         recordActivity()
         val role = uiState.value.currentRole ?: return
-        viewModelScope.launch {
-            repo.updateBatchRejects(role, batchId, rejects)
-            repo.getBatch(batchId)?.let { b ->
-                recordCloudResult(
-                    cloudRepo.upsertOrReleaseBatch(
-                        batchId = b.batchId,
-                        productName = b.productName,
-                        line = b.line,
-                        qty = b.qty,
-                        rejects = b.rejects,
-                        released = b.released,
-                        releasedBy = b.releasedBy,
-                        releasedAt = b.releasedAt
-                    )
-                )
-            }
-        }
+        viewModelScope.launch { repo.updateBatchRejects(role, batchId, rejects) }
     }
 
     fun updateQualityReading(batchId: String, checkIdx: Int, reading: String) {
@@ -767,21 +541,6 @@ class MainViewModel(
                     runtime.value = runtime.value.copy(
                         toastMessage = "${Strings.get("s0", lang)}: $batchId"
                     )
-                    repo.getBatch(batchId)?.let { b ->
-                        recordCloudResult(
-                            cloudRepo.upsertOrReleaseBatch(
-                                batchId = b.batchId,
-                                productName = b.productName,
-                                line = b.line,
-                                qty = b.qty,
-                                rejects = b.rejects,
-                                released = b.released,
-                                releasedBy = b.releasedBy,
-                                releasedAt = b.releasedAt
-                            )
-                        )
-                    }
-                    pushLatestAuditToCloud()
                 }
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
@@ -800,22 +559,7 @@ class MainViewModel(
         val role = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.createTask(role, user.username, title, ownerKey, due, priority)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l4")
-                    repo.getAllTasks().firstOrNull()?.let { t ->
-                        recordCloudResult(
-                            cloudRepo.upsertTask(
-                                localTaskId = t.id,
-                                title = t.customTitle,
-                                ownerKey = t.ownerKey,
-                                dueValue = t.dueValue,
-                                status = t.status,
-                                priority = t.priority
-                            )
-                        )
-                    }
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l4")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -824,22 +568,7 @@ class MainViewModel(
     fun advanceTask(taskId: Long) {
         recordActivity()
         val role = uiState.value.currentRole ?: return
-        viewModelScope.launch {
-            repo.advanceTask(role, taskId)
-            repo.getTask(taskId)?.let { t ->
-                val title = if (t.titleKeyIdx != null) Strings.get("t${t.titleKeyIdx}", AppLang.EN) else t.customTitle
-                recordCloudResult(
-                    cloudRepo.upsertTask(
-                        localTaskId = t.id,
-                        title = title,
-                        ownerKey = t.ownerKey,
-                        dueValue = t.dueValue,
-                        status = t.status,
-                        priority = t.priority
-                    )
-                )
-            }
-        }
+        viewModelScope.launch { repo.advanceTask(role, taskId) }
     }
 
     fun returnTask(taskId: Long) {
@@ -848,23 +577,7 @@ class MainViewModel(
         val role = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.returnTask(role, user.username, taskId)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l5")
-                    repo.getTask(taskId)?.let { t ->
-                        val title = if (t.titleKeyIdx != null) Strings.get("t${t.titleKeyIdx}", AppLang.EN) else t.customTitle
-                        recordCloudResult(
-                            cloudRepo.upsertTask(
-                                localTaskId = t.id,
-                                title = title,
-                                ownerKey = t.ownerKey,
-                                dueValue = t.dueValue,
-                                status = t.status,
-                                priority = t.priority
-                            )
-                        )
-                    }
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l5")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -883,10 +596,7 @@ class MainViewModel(
         val role = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.addCandidate(role, user.username, name, posIdx, interviewTime)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l3")
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l3")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -911,10 +621,7 @@ class MainViewModel(
         val role = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.sendExecutiveMessage(role, user.username, toRole, topic, kind, dueDate, body)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l0")
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l0")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -926,10 +633,7 @@ class MainViewModel(
         val role = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.replyToMessage(role, user.username, messageId, replyText)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l1")
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l1")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -942,22 +646,7 @@ class MainViewModel(
         val role = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.postJournalEntry(role, user.username, dr, cr, amountM, note)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l9")
-                    repo.getLatestJournalEntry()?.let { je ->
-                        recordCloudResult(
-                            cloudRepo.createJournalEntry(
-                                entryKey = "je_${je.id}_${System.currentTimeMillis()}",
-                                drAccount = je.drAccount,
-                                crAccount = je.crAccount,
-                                amountM = je.amountM,
-                                note = je.note,
-                                timestampLabel = je.timestamp
-                            )
-                        )
-                    }
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l9")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -970,22 +659,7 @@ class MainViewModel(
         val label = Strings.get("tp_pay", uiState.value.lang)
         viewModelScope.launch {
             when (val res = repo.postPayrollAction(role, user.username, isAccrual, label)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l9")
-                    repo.getLatestJournalEntry()?.let { je ->
-                        recordCloudResult(
-                            cloudRepo.createJournalEntry(
-                                entryKey = "je_${je.id}_${System.currentTimeMillis()}",
-                                drAccount = je.drAccount,
-                                crAccount = je.crAccount,
-                                amountM = je.amountM,
-                                note = je.note,
-                                timestampLabel = je.timestamp
-                            )
-                        )
-                    }
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l9")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -997,10 +671,7 @@ class MainViewModel(
         val role = uiState.value.currentRole ?: return
         viewModelScope.launch {
             when (val res = repo.addFinancialDoc(role, user.username, kind, docNo, amountM)) {
-                OpResult.Ok -> {
-                    showLocalizedToast("l10")
-                    pushLatestAuditToCloud()
-                }
+                OpResult.Ok -> showLocalizedToast("l10")
                 is OpResult.Error -> showLocalizedToast(res.key)
             }
         }
@@ -1009,10 +680,5 @@ class MainViewModel(
     private fun showLocalizedToast(key: String) {
         val msg = Strings.get(key, uiState.value.lang)
         runtime.value = runtime.value.copy(toastMessage = msg)
-    }
-
-    private companion object {
-        const val TAG = "MainViewModel"
-        const val STOP_TIMEOUT_MILLIS = 5000L
     }
 }

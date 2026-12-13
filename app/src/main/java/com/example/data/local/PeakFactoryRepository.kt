@@ -6,7 +6,6 @@ import com.example.domain.PeakCatalog
 import com.example.domain.StrategicBenchmarks
 import com.example.domain.UserRole
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -735,38 +734,6 @@ class PeakFactoryRepository(
         logAction(role, username, "l10", cleanNo)
         return OpResult.Ok
     }
-
-    suspend fun getConfig(): AppConfigEntity = configDao.get() ?: AppConfigEntity()
-
-    suspend fun applyCloudConfig(
-        scenarioIdx: Int,
-        priceUzs: Int,
-        year1VolM: Double,
-        kpiActuals: List<String>
-    ) {
-        val current = configDao.get() ?: AppConfigEntity()
-        val padded = MutableList(7) { idx -> kpiActuals.getOrNull(idx).orEmpty() }
-        configDao.upsert(
-            current.copy(
-                scenarioIdx = scenarioIdx.coerceIn(0, 2),
-                priceUzs = priceUzs.coerceIn(3240, 4140),
-                year1VolM = year1VolM.coerceIn(2.0, 8.0),
-                kpiActualsCsv = padded.joinToString(",")
-            )
-        )
-    }
-
-    suspend fun getBatch(batchId: String): QualityBatchEntity? = factoryDao.getBatch(batchId)
-
-    suspend fun getAllBatches(): List<QualityBatchEntity> = batches.first()
-
-    suspend fun getTask(taskId: Long): TaskItemEntity? = taskDao.findById(taskId)
-
-    suspend fun getAllTasks(): List<TaskItemEntity> = tasks.first()
-
-    suspend fun getLatestJournalEntry(): JournalEntryEntity? = journalEntries.first().firstOrNull()
-
-    suspend fun getLatestAuditLog(): AuditLogEntity? = auditLogs.first().firstOrNull()
 
     private suspend fun logAction(
         role: UserRole,

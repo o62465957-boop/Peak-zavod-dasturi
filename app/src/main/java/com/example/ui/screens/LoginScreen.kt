@@ -29,7 +29,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Fingerprint
@@ -105,13 +104,10 @@ fun LoginScreen(
     hasQuickPin: Boolean,
     biometricEnabled: Boolean,
     authError: String?,
-    googleEmail: String = "",
-    cloudSynced: Boolean = false,
     onSelectLang: (AppLang) -> Unit,
     onLogin: (username: String, password: String, remember: Boolean) -> Unit,
     onUnlockWithPin: (String) -> Unit,
     onBiometricUnlock: () -> Unit,
-    onGoogleSignOut: () -> Unit = {},
     onClearError: () -> Unit
 ) {
     var username by remember(rememberedUsername) { mutableStateOf(rememberedUsername.orEmpty()) }
@@ -192,32 +188,6 @@ fun LoginScreen(
             Spacer(Modifier.height(20.dp))
 
             PeakCard(modifier = Modifier.widthIn(max = 520.dp)) {
-                if (googleEmail.isNotBlank()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.CloudDone,
-                                contentDescription = null,
-                                tint = if (cloudSynced) peak.ok else peak.navy,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = googleEmail,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = peak.muted
-                            )
-                        }
-                        TextButton(onClick = onGoogleSignOut) {
-                            Text(Strings.get("sign_out_google", lang))
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
                 Text(
                     text = Strings.get("login_title", lang),
                     style = MaterialTheme.typography.titleLarge,

@@ -65,19 +65,6 @@ object Strings {
         "minutes" to Triple("daq.", "min", "мин"),
         "security_profile" to Triple("Profil va xavfsizlik", "Profile & Security", "Профиль и безопасность"),
         "access_denied" to Triple("Sizning rolingizda bu amalni bajarish huquqi yoʻq.", "Permission denied for your current role.", "Недостаточно прав для вашей роли."),
-        "google_auth_title" to Triple("Bulutli sinxronizatsiya (Google)", "Enterprise Cloud Sign-In", "Вход в облако (Google)"),
-        "google_auth_subtitle" to Triple(
-            "PEAK maʼlumotlarini Firebase Firestore bulutiga xavfsiz ulash uchun Google hisobingiz bilan kiring.",
-            "Sign in with Google to securely sync PEAK factory operations and analytics to Firebase Cloud.",
-            "Войдите через Google для безопасной синхронизации данных PEAK в облаке Firebase."
-        ),
-        "google_signin_btn" to Triple("Google orqali kirish", "Sign in with Google", "Войти через Google"),
-        "google_account" to Triple("Google hisobi", "Google Cloud Account", "Аккаунт Google"),
-        "sign_out_google" to Triple("Google hisobidan chiqish", "Sign out of Google", "Выйти из Google"),
-        "cloud_synced" to Triple("Bulut ulangan", "Cloud Synced", "Облако активно"),
-        "cloud_syncing" to Triple("Sinxronlanmoqda...", "Syncing Cloud...", "Синхронизация..."),
-        "cloud_error" to Triple("Bulut xatosi", "Cloud Sync Issue", "Ошибка облака"),
-        "workspace_cloud_badge" to Triple("Firestore buluti faol", "Firestore Cloud Connected", "Облако Firestore подключено"),
 
         // Scenarios & Finance
         "sc0" to Triple("Pessimistik", "Pessimistic", "Пессимистичный"),

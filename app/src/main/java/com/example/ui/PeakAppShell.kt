@@ -38,8 +38,6 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Factory
@@ -129,8 +127,7 @@ import kotlinx.coroutines.launch
 fun PeakAppShell(
     state: MainUiState,
     isDarkTheme: Boolean,
-    viewModel: MainViewModel,
-    onGoogleSignOut: () -> Unit = {}
+    viewModel: MainViewModel
 ) {
     val lang = state.lang
     val peak = LocalPeakColors.current
@@ -313,25 +310,6 @@ fun PeakAppShell(
                                     }
                                 }
 
-                                Icon(
-                                    imageVector = if (state.cloudSynced) Icons.Default.CloudDone else Icons.Default.CloudSync,
-                                    contentDescription = if (state.cloudSynced) {
-                                        Strings.get("cloud_synced", lang)
-                                    } else {
-                                        Strings.get("cloud_syncing", lang)
-                                    },
-                                    tint = if (state.cloudSyncError != null) {
-                                        peak.bad
-                                    } else if (state.cloudSynced) {
-                                        peak.ok
-                                    } else {
-                                        peak.muted
-                                    },
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .padding(end = 2.dp)
-                                )
-
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -423,25 +401,6 @@ fun PeakAppShell(
                                                     viewModel.signOut()
                                                 }
                                             )
-                                            if (state.googleEmail.isNotBlank()) {
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Column {
-                                                            Text(Strings.get("sign_out_google", lang))
-                                                            Text(
-                                                                state.googleEmail,
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                color = peak.muted
-                                                            )
-                                                        }
-                                                    },
-                                                    leadingIcon = { Icon(Icons.Default.CloudDone, contentDescription = null) },
-                                                    onClick = {
-                                                        showProfileMenu = false
-                                                        onGoogleSignOut()
-                                                    }
-                                                )
-                                            }
                                         }
                                     }
                                 }
