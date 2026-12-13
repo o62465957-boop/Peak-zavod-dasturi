@@ -1,10 +1,6 @@
 package com.example.data.remote
 
-import android.content.Context
-import com.example.R
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -19,18 +15,17 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
+/**
+ * Offline-safe: when [db] is null (Firebase not configured) every operation is a no-op,
+ * so the app works purely on the local Room database.
+ */
 class CloudSyncRepository(
-    private val db: FirebaseFirestore,
-    private val auth: FirebaseAuth = Firebase.auth
+    private val db: FirebaseFirestore? = null,
+    private val auth: FirebaseAuth? = null
 ) {
-    constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
-    )
 
     private fun requireUserId(): String {
-        return auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+        return auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
     }
 
@@ -38,6 +33,7 @@ class CloudSyncRepository(
         id.length in 1..128 && id.matches(Regex("^[a-zA-Z0-9_\\-]+$"))
 
     fun observeWorkspaceProfile(userId: String): Flow<UserWorkspaceProfile?> = flow {
+        val db = this.db ?: return@flow
         val uid = requireUserId()
         check(uid == userId) { "Signed-in user mismatch" }
         val path = "users/$uid"
@@ -58,7 +54,7 @@ class CloudSyncRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.GET, path)
                     }
                     throw error
@@ -67,6 +63,7 @@ class CloudSyncRepository(
     }
 
     fun observeBatches(userId: String): Flow<List<CloudBatchRecord>> = flow {
+        val db = this.db ?: return@flow
         val uid = requireUserId()
         check(uid == userId) { "Signed-in user mismatch" }
         val path = "users/$uid/batches"
@@ -86,7 +83,7 @@ class CloudSyncRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -95,6 +92,7 @@ class CloudSyncRepository(
     }
 
     fun observeTasks(userId: String): Flow<List<CloudTaskRecord>> = flow {
+        val db = this.db ?: return@flow
         val uid = requireUserId()
         check(uid == userId) { "Signed-in user mismatch" }
         val path = "users/$uid/tasks"
@@ -114,7 +112,7 @@ class CloudSyncRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -123,6 +121,7 @@ class CloudSyncRepository(
     }
 
     fun observeJournalEntries(userId: String): Flow<List<CloudJournalRecord>> = flow {
+        val db = this.db ?: return@flow
         val uid = requireUserId()
         check(uid == userId) { "Signed-in user mismatch" }
         val path = "users/$uid/journalEntries"
@@ -142,7 +141,7 @@ class CloudSyncRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -151,6 +150,7 @@ class CloudSyncRepository(
     }
 
     fun observeAuditLogs(userId: String): Flow<List<CloudAuditRecord>> = flow {
+        val db = this.db ?: return@flow
         val uid = requireUserId()
         check(uid == userId) { "Signed-in user mismatch" }
         val path = "users/$uid/auditLogs"
@@ -171,7 +171,7 @@ class CloudSyncRepository(
                         .firstOrNull()
                     if (firestoreError == null && error is CancellationException) throw error
                     val exceptionToLog = firestoreError ?: (error as? Exception)
-                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                    if (exceptionToLog != null && auth?.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
@@ -187,7 +187,8 @@ class CloudSyncRepository(
         year1VolM: Double,
         kpiActuals: List<String>
     ): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        if (db == null) return Result.success(Unit)
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
             val docRef = db.collection("users").document(uid)
@@ -227,7 +228,8 @@ class CloudSyncRepository(
         year1VolM: Double,
         kpiActuals: List<String>
     ): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}"
+        if (db == null) return Result.success(Unit)
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}"
         return try {
             val uid = requireUserId()
             val docRef = db.collection("users").document(uid)
@@ -284,7 +286,8 @@ class CloudSyncRepository(
         releasedBy: String?,
         releasedAt: String?
     ): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/batches/$batchId"
+        if (db == null) return Result.success(Unit)
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/batches/$batchId"
         return try {
             val uid = requireUserId()
             val safeId = batchId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128)
@@ -334,7 +337,8 @@ class CloudSyncRepository(
     }
 
     suspend fun deleteUnreleasedBatch(batchId: String): Result<Unit> {
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/batches/$batchId"
+        if (db == null) return Result.success(Unit)
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/batches/$batchId"
         return try {
             val uid = requireUserId()
             val safeId = batchId.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128)
@@ -361,8 +365,9 @@ class CloudSyncRepository(
         status: Int,
         priority: Int
     ): Result<Unit> {
+        if (db == null) return Result.success(Unit)
         val docId = "task_$localTaskId"
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/tasks/$docId"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/tasks/$docId"
         return try {
             val uid = requireUserId()
             val docRef = db.collection("users").document(uid).collection("tasks").document(docId)
@@ -406,8 +411,9 @@ class CloudSyncRepository(
         note: String?,
         timestampLabel: String
     ): Result<Unit> {
+        if (db == null) return Result.success(Unit)
         val docId = entryKey.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128)
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/journalEntries/$docId"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/journalEntries/$docId"
         return try {
             val uid = requireUserId()
             require(drAccount != crAccount) { "Debit and credit accounts must differ" }
@@ -442,8 +448,9 @@ class CloudSyncRepository(
         details: String?,
         timestampLabel: String
     ): Result<Unit> {
+        if (db == null) return Result.success(Unit)
         val docId = logKey.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(128)
-        var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/auditLogs/$docId"
+        var docPath = "users/${auth?.currentUser?.uid ?: "unauthenticated"}/auditLogs/$docId"
         return try {
             val uid = requireUserId()
             val docRef = db.collection("users").document(uid).collection("auditLogs").document(docId)
