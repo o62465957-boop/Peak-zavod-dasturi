@@ -61,7 +61,7 @@ fun attemptAutoSignIn(
         return
     }
     val clientId = try {
-        context.getString(R.string.default_web_client_id)
+        context.getString(webClientIdRes(context))
     } catch (_: Exception) {
         onUnauthenticated()
         return
@@ -108,7 +108,7 @@ fun onGoogleSignInClicked(
         return
     }
     val clientId = try {
-        context.getString(R.string.default_web_client_id)
+        context.getString(webClientIdRes(context))
     } catch (_: Exception) {
         onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
         return
@@ -160,3 +160,7 @@ fun signOutGoogle(
         }
     }
 }
+
+/** Looks the resource up by name so the build does not depend on google-services generating it. */
+private fun webClientIdRes(context: Context): Int =
+    context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
